@@ -1,0 +1,1682 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ceph — The Complete Interactive Guide (Zero to Hero, S3 Focus)</title>
+<style>
+:root{
+  --bg:#f7f8fa;--panel:#ffffff;--text:#1d2330;--muted:#5b6475;--border:#e2e6ee;
+  --accent:#ef5c55;--accent2:#2b7bb9;--ok:#1f9d55;--warn:#d98a00;--bad:#d64545;
+  --code:#0f1720;--codetext:#e6edf3;--chip:#eef2f8;--shadow:0 1px 3px rgba(0,0,0,.08);
+}
+[data-theme="dark"]{
+  --bg:#0f141b;--panel:#161d27;--text:#e3e8ef;--muted:#9aa5b5;--border:#273242;
+  --accent:#ff7a72;--accent2:#5fa8e6;--ok:#3ccf7a;--warn:#f2b33d;--bad:#ff6b6b;
+  --code:#0a0f15;--codetext:#e6edf3;--chip:#1e2836;--shadow:0 1px 3px rgba(0,0,0,.4);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;font-size:16px}
+a{color:var(--accent2)}
+header{position:sticky;top:0;z-index:50;background:var(--panel);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:14px;padding:10px 18px;box-shadow:var(--shadow)}
+header .logo{font-weight:800;font-size:18px;white-space:nowrap}
+header .logo span{color:var(--accent)}
+#menuBtn{display:none;background:none;border:1px solid var(--border);color:var(--text);border-radius:6px;padding:4px 10px;cursor:pointer}
+.search-wrap{position:relative;flex:1;max-width:520px}
+#search{width:100%;padding:8px 12px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:15px}
+#results{position:absolute;top:42px;left:0;right:0;background:var(--panel);border:1px solid var(--border);border-radius:8px;max-height:420px;overflow:auto;display:none;box-shadow:0 8px 24px rgba(0,0,0,.15)}
+#results a{display:block;padding:8px 12px;border-bottom:1px solid var(--border);text-decoration:none;color:var(--text)}
+#results a:hover{background:var(--chip)}
+#results small{color:var(--muted);display:block}
+.hbtn{background:var(--chip);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:14px}
+.progress{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);white-space:nowrap}
+.bar{width:120px;height:8px;background:var(--chip);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
+.layout{display:flex}
+nav#side{position:sticky;top:58px;height:calc(100vh - 58px);overflow:auto;width:300px;flex:none;background:var(--panel);border-right:1px solid var(--border);padding:12px 0 40px}
+nav#side .part{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:14px 18px 4px;font-weight:700}
+nav#side a{display:block;padding:5px 18px 5px 22px;color:var(--text);text-decoration:none;font-size:14px;border-left:3px solid transparent}
+nav#side a:hover{background:var(--chip)}
+nav#side a.active{border-left-color:var(--accent);background:var(--chip);font-weight:600}
+nav#side a.done::after{content:" ✓";color:var(--ok);font-weight:700}
+main{flex:1;min-width:0;padding:24px 40px 120px;max-width:1100px}
+section.doc{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:26px 32px;margin-bottom:26px;box-shadow:var(--shadow)}
+section.doc h2{margin-top:0;font-size:26px;border-bottom:2px solid var(--border);padding-bottom:8px}
+section.doc h2 .num{color:var(--accent);margin-right:8px}
+h3{font-size:19px;margin-top:28px}
+h4{font-size:16px;margin-top:20px}
+.part-title{font-size:30px;font-weight:800;margin:40px 0 14px;color:var(--accent)}
+.part-title small{display:block;font-size:15px;color:var(--muted);font-weight:500}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14.5px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--chip)}
+code{background:var(--chip);padding:1px 5px;border-radius:4px;font-size:.92em;font-family:Consolas,Menlo,monospace}
+pre{background:var(--code);color:var(--codetext);padding:14px 16px;border-radius:8px;overflow-x:auto;position:relative;font-size:13.5px;line-height:1.5}
+pre code{background:none;padding:0;color:inherit}
+.copy{position:absolute;top:6px;right:6px;background:#2a3442;color:#dfe7f1;border:none;border-radius:5px;padding:3px 8px;font-size:12px;cursor:pointer;opacity:.8}
+.copy:hover{opacity:1}
+.callout{border-left:4px solid var(--accent2);background:var(--chip);padding:10px 14px;border-radius:6px;margin:14px 0}
+.callout.tip{border-color:var(--ok)}
+.callout.warn{border-color:var(--warn)}
+.callout.danger{border-color:var(--bad)}
+.callout b.t{display:block;margin-bottom:2px}
+.analogy{border:1px dashed var(--accent);border-radius:8px;padding:10px 14px;margin:14px 0}
+.analogy::before{content:"🧠 Analogy";display:block;font-weight:700;color:var(--accent);font-size:13px}
+.mark{margin-top:18px;display:flex;justify-content:flex-end}
+.mark button{background:var(--chip);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:6px 12px;cursor:pointer}
+.mark button.on{background:var(--ok);color:#fff;border-color:var(--ok)}
+details{border:1px solid var(--border);border-radius:8px;padding:8px 14px;margin:10px 0;background:var(--bg)}
+details summary{cursor:pointer;font-weight:600}
+.tabs{margin:12px 0}
+.tabs .tb{display:flex;gap:4px;flex-wrap:wrap}
+.tabs .tb button{background:var(--chip);border:1px solid var(--border);border-bottom:none;color:var(--text);padding:6px 12px;border-radius:8px 8px 0 0;cursor:pointer;font-size:14px}
+.tabs .tb button.on{background:var(--code);color:var(--codetext)}
+.tabs .tp{display:none}
+.tabs .tp.on{display:block}
+.tabs .tp pre{margin-top:0;border-top-left-radius:0}
+/* diagrams */
+.diagram{border:1px solid var(--border);border-radius:10px;padding:16px;margin:16px 0;background:var(--bg);overflow-x:auto}
+.stack{display:flex;flex-direction:column;gap:6px;min-width:560px}
+.row{display:flex;gap:6px}
+.box{flex:1;border-radius:8px;padding:10px;text-align:center;font-weight:600;font-size:14px;border:1px solid var(--border);background:var(--panel)}
+.box small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.b-app{background:#e8f1fb;border-color:#9cc3e8;color:#1d3b5a}
+.b-if{background:#fdecea;border-color:#f2a19b;color:#6b1f1a}
+.b-lib{background:#fff6e0;border-color:#ecc76a;color:#5a4410}
+.b-rados{background:#e6f6ec;border-color:#86cfa0;color:#14462a}
+.b-hw{background:#eceff4;border-color:#b5bdca;color:#2b3340}
+[data-theme="dark"] .b-app{background:#1a2b3d;color:#cfe3f7;border-color:#2f5577}
+[data-theme="dark"] .b-if{background:#3a1d1b;color:#ffd6d2;border-color:#7a3a34}
+[data-theme="dark"] .b-lib{background:#3a3016;color:#ffe9a8;border-color:#7a6326}
+[data-theme="dark"] .b-rados{background:#15331f;color:#c9f2d7;border-color:#2f6b45}
+[data-theme="dark"] .b-hw{background:#222a35;color:#d3dae4;border-color:#3b4656}
+.hosts{display:flex;gap:12px;flex-wrap:wrap}
+.host{border:2px solid var(--border);border-radius:10px;padding:10px;min-width:150px;flex:1;background:var(--panel);transition:all .25s}
+.host h5{margin:0 0 6px;font-size:14px}
+.host.down{opacity:.45;border-style:dashed;border-color:var(--bad)}
+.d{display:inline-block;padding:2px 7px;border-radius:5px;font-size:12px;margin:2px;font-weight:600;background:var(--chip);border:1px solid var(--border)}
+.d.mon{background:#efe3ff;color:#4b2a85;border-color:#c9b0f2}
+.d.mgr{background:#e3f3ff;color:#174a72;border-color:#a8d2f2}
+.d.osd{background:#e6f6ec;color:#14462a;border-color:#86cfa0}
+.d.rgw{background:#fdecea;color:#6b1f1a;border-color:#f2a19b}
+.d.mds{background:#fff6e0;color:#5a4410;border-color:#ecc76a}
+.d.hl{outline:3px solid var(--accent);outline-offset:1px}
+[data-theme="dark"] .d.mon{background:#2c2045;color:#e2d3ff}
+[data-theme="dark"] .d.mgr{background:#183049;color:#d4ebff}
+[data-theme="dark"] .d.osd{background:#15331f;color:#c9f2d7}
+[data-theme="dark"] .d.rgw{background:#3a1d1b;color:#ffd6d2}
+[data-theme="dark"] .d.mds{background:#3a3016;color:#ffe9a8}
+.flow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0}
+.flow .st{border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--panel);font-size:13.5px;font-weight:600;text-align:center}
+.flow .ar{color:var(--muted);font-weight:700}
+/* widgets */
+.widget{border:2px solid var(--accent2);border-radius:12px;padding:16px 18px;margin:18px 0;background:var(--bg)}
+.widget>.wt{font-weight:800;color:var(--accent2);margin-bottom:8px}
+.widget label{font-size:14px;margin-right:10px;display:inline-block;margin-bottom:6px}
+.widget input,.widget select{padding:5px 8px;border-radius:6px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-size:14px;width:auto}
+.widget input[type=number]{width:80px}
+.widget button{background:var(--accent2);color:#fff;border:none;border-radius:6px;padding:6px 14px;cursor:pointer;font-size:14px}
+.widget .out{margin-top:10px;font-family:Consolas,Menlo,monospace;font-size:13.5px;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:10px;white-space:pre-wrap}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12.5px;font-weight:700}
+.pill.ok{background:#dff5e8;color:#11643a}.pill.warn{background:#fff1d6;color:#7a4e00}.pill.bad{background:#fde1e1;color:#8a1f1f}
+[data-theme="dark"] .pill.ok{background:#15331f;color:#9ff0c0}[data-theme="dark"] .pill.warn{background:#3a3016;color:#ffe08a}[data-theme="dark"] .pill.bad{background:#3a1d1b;color:#ffb3b3}
+.osdgrid{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.osdgrid .h{border:1px solid var(--border);border-radius:8px;padding:6px 8px;background:var(--panel)}
+.osdgrid .h b{font-size:12px;display:block;color:var(--muted)}
+.osdgrid .o{display:inline-block;width:46px;text-align:center;margin:2px;padding:3px 0;border-radius:5px;font-size:12px;background:var(--chip);border:1px solid var(--border)}
+.osdgrid .o.p{background:var(--accent);color:#fff;border-color:var(--accent)}
+.osdgrid .o.r{background:var(--accent2);color:#fff;border-color:var(--accent2)}
+.steps .s{display:none}
+.steps .s.on{display:block}
+.q{border:1px solid var(--border);border-radius:10px;padding:12px 16px;margin:12px 0;background:var(--bg)}
+.q .opts button{display:block;width:100%;text-align:left;margin:5px 0;padding:8px 12px;border-radius:8px;border:1px solid var(--border);background:var(--panel);color:var(--text);cursor:pointer;font-size:14.5px}
+.q .opts button.right{background:#dff5e8;border-color:var(--ok);color:#11643a}
+.q .opts button.wrong{background:#fde1e1;border-color:var(--bad);color:#8a1f1f}
+.q .exp{display:none;margin-top:8px;font-size:14px;color:var(--muted)}
+#glossFilter,#cheatFilter{padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);width:100%;max-width:420px;margin-bottom:8px}
+.toc-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.toc-cards a{display:block;border:1px solid var(--border);border-radius:10px;padding:12px;text-decoration:none;color:var(--text);background:var(--bg)}
+.toc-cards a b{color:var(--accent)}
+.toc-cards a:hover{border-color:var(--accent2)}
+kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:12px;background:var(--chip)}
+@media (max-width:900px){
+  #menuBtn{display:block}
+  nav#side{position:fixed;left:-310px;top:58px;z-index:40;transition:left .25s;box-shadow:4px 0 16px rgba(0,0,0,.2)}
+  nav#side.open{left:0}
+  main{padding:16px 12px 100px}
+  section.doc{padding:18px 16px}
+  .progress .bar{width:60px}
+}
+@media print{header,nav#side,.mark,.copy{display:none}main{padding:0}section.doc{break-inside:avoid-page;box-shadow:none}}
+</style>
+</head>
+<body>
+<header>
+  <button id="menuBtn" aria-label="Menu">☰</button>
+  <div class="logo">🐙 <span>Ceph</span> Complete Guide</div>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search everything…  (press / to focus)" autocomplete="off">
+    <div id="results"></div>
+  </div>
+  <div class="progress"><span id="progTxt">0% read</span><div class="bar"><i id="progBar"></i></div></div>
+  <button class="hbtn" id="themeBtn" title="Toggle dark mode">🌓</button>
+</header>
+
+<div class="layout">
+<nav id="side"></nav>
+<main id="main">
+
+<!-- ======================================================= -->
+<section class="doc" id="welcome" data-part="Start Here" data-title="Welcome & How to Use">
+<h2>🐙 Ceph — The Complete Interactive Guide</h2>
+<p>This guide takes you from <b>"I have never heard of Ceph"</b> to <b>designing, deploying, operating and troubleshooting a production Ceph cluster</b> — with a special focus on <b>S3 object storage (RGW)</b>, which is how most applications (e.g., Java services) use Ceph.</p>
+<div class="callout tip"><b class="t">How to use this guide</b>
+<ul style="margin:4px 0">
+<li>Read top to bottom the first time — each part builds on the previous one.</li>
+<li>Use the <b>search box</b> (press <kbd>/</kbd>) to jump to any topic, command or term.</li>
+<li>Click <b>"Mark as read"</b> at the end of each section to track your progress (saved in your browser).</li>
+<li>Try the <b>interactive widgets</b> (blue boxes): quorum calculator, data placement simulator, capacity planner, failure simulator, S3 request walkthrough.</li>
+<li>Test yourself in the <b>Quiz</b> section. Use the <b>Glossary</b> and <b>Command Cheat Sheet</b> as references.</li>
+<li>🌓 toggles dark mode. You can print this page to PDF from your browser.</li>
+</ul></div>
+<h3>Learning path</h3>
+<div class="toc-cards">
+  <a href="#intro"><b>Part 1 — Foundations</b><br>What Ceph is, history, storage types, the big picture.</a>
+  <a href="#daemons"><b>Part 2 — RADOS Internals</b><br>MON, MGR, OSD, maps, PGs, CRUSH, replication, EC, BlueStore, network, security.</a>
+  <a href="#rbd"><b>Part 3 — Block & File</b><br>RBD and CephFS essentials.</a>
+  <a href="#rgw-arch"><b>Part 4 — S3 / RGW (Deep Dive)</b><br>Architecture, data layout, buckets, users, policies, HA, Java, Kubernetes, MinIO comparison.</a>
+  <a href="#deploy-tools"><b>Part 5 — Deploy & Operate</b><br>cephadm, Rook/ODF, lab walkthrough, day-2 ops, monitoring, troubleshooting, production design.</a>
+  <a href="#glossary"><b>Part 6 — Reference</b><br>Glossary, cheat sheet, quiz, official links.</a>
+</div>
+<div class="callout"><b class="t">Version note</b>Examples are based on <b>Ceph Squid (19.2.x)</b> deployed with <b>cephadm</b>. Most concepts apply to all modern releases. Always cross-check details with the official documentation at <a href="https://docs.ceph.com/en/latest/" target="_blank">docs.ceph.com</a> for your exact version.</div>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<!-- ======================= PART 1 ======================= -->
+<div class="part-title">Part 1 — Foundations<small>The "why" and the big picture</small></div>
+
+<section class="doc" id="intro" data-part="Part 1 — Foundations" data-title="What is Ceph?">
+<h2><span class="num">1.1</span>What is Ceph?</h2>
+<p><b>Ceph</b> is an open-source, <b>software-defined, distributed storage system</b> that provides <b>object, block and file storage</b> from a single cluster built on ordinary (commodity) servers. The official definition: <i>"a unified, distributed storage system designed for excellent performance, reliability and scalability."</i></p>
+<h3>The problem it solves</h3>
+<p>Imagine all company data on <b>one big disk in one server</b>:</p>
+<ol>
+<li>💥 The disk dies → data lost.</li>
+<li>📦 The disk fills up → you must buy a bigger server and migrate (downtime).</li>
+<li>🐢 Too many users → one disk becomes the bottleneck.</li>
+</ol>
+<p>Ceph's answer: <b>join many ordinary servers and disks into one giant, self-managing storage pool</b> that copies data automatically, heals itself after failures and grows simply by adding servers.</p>
+<div class="analogy">A single disk is like keeping all your money in one wallet. Ceph is like a bank with many branches: your balance is recorded in several branches, so one branch burning down loses nothing — and the bank opens new branches as it grows.</div>
+<h3>Key properties</h3>
+<table>
+<tr><th>Property</th><th>Meaning</th></tr>
+<tr><td><b>Distributed</b></td><td>Data is spread across many servers; no single machine holds everything.</td></tr>
+<tr><td><b>Unified</b></td><td>One cluster provides block (RBD), file (CephFS) and object (S3/Swift via RGW).</td></tr>
+<tr><td><b>Reliable / self-healing</b></td><td>Keeps multiple copies (or erasure-coded pieces) and automatically rebuilds lost data.</td></tr>
+<tr><td><b>Scalable</b></td><td>From 3 nodes to thousands; capacity and performance grow by adding nodes.</td></tr>
+<tr><td><b>No single point of failure</b></td><td>Every component is redundant; clients compute data locations themselves (no central lookup server).</td></tr>
+<tr><td><b>Software-defined</b></td><td>Runs on standard Linux servers — no proprietary storage appliance.</td></tr>
+<tr><td><b>Open source</b></td><td>Free (LGPL). Commercial support: IBM Storage Ceph, Red Hat OpenShift Data Foundation (ODF), Canonical, SUSE (historically), and others.</td></tr>
+</table>
+<h3>Who uses Ceph?</h3>
+<p>Cloud providers, telecoms, universities (e.g., CERN runs very large Ceph clusters), banks, OpenStack and Kubernetes/OpenShift platforms (via Rook/ODF), and any company wanting S3-compatible storage on its own hardware.</p>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="history" data-part="Part 1 — Foundations" data-title="History & Releases">
+<h2><span class="num">1.2</span>History & Release Names</h2>
+<ul>
+<li><b>2004–2007</b> — Created by <b>Sage Weil</b> as his PhD research at UC Santa Cruz (CRUSH and RADOS papers).</li>
+<li><b>2012</b> — First stable release (Argonaut); company <b>Inktank</b> founded to support it.</li>
+<li><b>2014</b> — Red Hat acquires Inktank.</li>
+<li><b>2018</b> — <b>Ceph Foundation</b> created under the Linux Foundation.</li>
+<li><b>2023</b> — Red Hat's Ceph storage business moves to <b>IBM</b> (IBM Storage Ceph). Upstream Ceph remains community-driven.</li>
+</ul>
+<h3>Release naming</h3>
+<p>Releases are named alphabetically after <b>cephalopods</b> (octopus, squid…), with a major version number. A new stable release ships roughly once per year.</p>
+<table>
+<tr><th>Ver</th><th>Name</th><th>Notable</th></tr>
+<tr><td>12</td><td>Luminous</td><td>BlueStore default, MGR daemon introduced</td></tr>
+<tr><td>13</td><td>Mimic</td><td>Dashboard v2</td></tr>
+<tr><td>14</td><td>Nautilus</td><td>msgr2 protocol, PG autoscaler, PG merging</td></tr>
+<tr><td>15</td><td>Octopus</td><td><b>cephadm</b> orchestrator introduced</td></tr>
+<tr><td>16</td><td>Pacific</td><td>Mature cephadm, CephFS multi-FS</td></tr>
+<tr><td>17</td><td>Quincy</td><td>Many performance/default improvements</td></tr>
+<tr><td>18</td><td>Reef</td><td>RGW and dashboard improvements</td></tr>
+<tr><td>19</td><td><b>Squid</b></td><td>Used in this guide; RGW user accounts/IAM-style APIs</td></tr>
+<tr><td>20</td><td>Tentacle</td><td>Next release line</td></tr>
+</table>
+<div class="callout tip"><b class="t">Version format</b><code>19.2.7</code> = major 19 (Squid), <code>.2</code> = stable series, <code>.7</code> = bug-fix point release. Production should use the latest point release of a supported stable series.</div>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="storage-types" data-part="Part 1 — Foundations" data-title="Storage Types: Block, File, Object">
+<h2><span class="num">1.3</span>Storage Types: Block, File, Object</h2>
+<table>
+<tr><th></th><th>Block</th><th>File</th><th>Object</th></tr>
+<tr><td>Looks like</td><td>An empty disk (<code>/dev/rbd0</code>)</td><td>A folder (<code>/mnt/share</code>)</td><td>A URL (<code>https://s3.../bucket/key</code>)</td></tr>
+<tr><td>Access</td><td>One server formats & mounts it</td><td>Many clients mount simultaneously (POSIX)</td><td>HTTP API (S3/Swift) from anywhere</td></tr>
+<tr><td>Ceph name</td><td><b>RBD</b></td><td><b>CephFS</b></td><td><b>RGW</b></td></tr>
+<tr><td>Typical use</td><td>Databases, VMs, Kubernetes RWO volumes</td><td>Shared folders, home dirs, Kubernetes RWX</td><td>App uploads, backups, media, logs, data lakes</td></tr>
+<tr><td>Structure</td><td>Fixed-size blocks</td><td>Hierarchy of directories & files</td><td>Flat: bucket + key + data + metadata</td></tr>
+<tr><td>Scale</td><td>Medium</td><td>Medium–high</td><td>Highest (billions of objects)</td></tr>
+</table>
+<div class="analogy"><b>Block</b> = an empty plot of land; you build whatever you want on it. <b>File</b> = a shared office filing cabinet everyone can open. <b>Object</b> = a coat check: hand over an item, get a ticket (key), retrieve it later with the ticket.</div>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="big-picture" data-part="Part 1 — Foundations" data-title="The Big Picture Architecture">
+<h2><span class="num">1.4</span>The Big Picture</h2>
+<p>Underneath, Ceph stores <b>everything as objects in RADOS</b>. Block, file and S3 are just three different "doors" into the same engine.</p>
+<div class="diagram"><div class="stack">
+  <div class="row"><div class="box b-app">VMs / Databases<small>block consumers</small></div><div class="box b-app">Shared-folder users<small>file consumers</small></div><div class="box b-app">Apps / Java services / backups<small>S3 consumers</small></div></div>
+  <div class="row"><div class="box b-if">RBD<small>RADOS Block Device</small></div><div class="box b-if">CephFS<small>+ MDS daemons</small></div><div class="box b-if">RGW<small>S3 / Swift gateway</small></div></div>
+  <div class="row"><div class="box b-lib">librados — the native client library (C, C++, Python, Go, Java bindings…)</div></div>
+  <div class="row"><div class="box b-rados">RADOS — Reliable Autonomic Distributed Object Store<small>MON (maps & quorum) · MGR (stats, dashboard, orchestration) · OSD (stores data, 1 per disk)</small></div></div>
+  <div class="row"><div class="box b-hw">Commodity Linux servers with HDD / SSD / NVMe disks, connected by a fast network</div></div>
+</div></div>
+<h3>The single most important idea</h3>
+<p>Traditional storage asks a <b>central index server</b> "where is my data?" for every request — a bottleneck and single point of failure. Ceph clients instead download the <b>cluster map</b> once and <b>calculate</b> where data lives using the <b>CRUSH</b> algorithm, then talk <b>directly</b> to the right disks (OSDs). That is why Ceph scales to thousands of nodes.</p>
+<div class="flow"><span class="st">Client gets cluster map from MON</span><span class="ar">→</span><span class="st">Computes location with CRUSH</span><span class="ar">→</span><span class="st">Talks directly to OSDs</span></div>
+<div class="analogy">Old way: phone a taxi dispatcher for every address. Ceph way: everyone has the same GPS map and the same formula, so everyone independently drives to the same correct address.</div>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<!-- ======================= PART 2 ======================= -->
+<div class="part-title">Part 2 — RADOS Internals<small>How the engine really works</small></div>
+
+<section class="doc" id="daemons" data-part="Part 2 — RADOS Internals" data-title="Daemons Overview">
+<h2><span class="num">2.1</span>Ceph Daemons (the "cast")</h2>
+<p>A <b>daemon</b> is a background program (like a Windows service). A Ceph cluster is a set of daemons spread over hosts. With cephadm/Rook each daemon runs in its own <b>container</b>.</p>
+<table>
+<tr><th>Daemon</th><th>Job</th><th>Production count</th><th>Needed for</th></tr>
+<tr><td><span class="d mon">MON</span> Monitor</td><td>Holds the authoritative <b>cluster maps</b>; votes (Paxos) to agree on changes; authenticates clients</td><td>3 (or 5), odd number</td><td>Always</td></tr>
+<tr><td><span class="d mgr">MGR</span> Manager</td><td>Metrics, dashboard, Prometheus exporter, orchestrator (cephadm), balancer, PG autoscaler</td><td>2 (active + standby)</td><td>Always</td></tr>
+<tr><td><span class="d osd">OSD</span> Object Storage Daemon</td><td>Stores data on one disk; replicates, recovers, scrubs; heartbeats peers</td><td>Many (1 per disk)</td><td>Always</td></tr>
+<tr><td><span class="d mds">MDS</span> Metadata Server</td><td>File/directory metadata for CephFS</td><td>2+ (active + standby)</td><td>CephFS only</td></tr>
+<tr><td><span class="d rgw">RGW</span> RADOS Gateway</td><td>S3 / Swift HTTP API</td><td>2+ behind a load balancer</td><td>Object storage only</td></tr>
+</table>
+<h4>Supporting / optional daemons (deployed by cephadm)</h4>
+<table>
+<tr><th>Daemon</th><th>Purpose</th></tr>
+<tr><td>crash</td><td>Collects daemon crash reports (<code>ceph crash ls</code>)</td></tr>
+<tr><td>ceph-exporter</td><td>Exposes per-daemon performance counters to Prometheus</td></tr>
+<tr><td>node-exporter</td><td>Host-level metrics (CPU, RAM, disk, network)</td></tr>
+<tr><td>prometheus / grafana / alertmanager</td><td>Monitoring stack behind the dashboard</td></tr>
+<tr><td>haproxy + keepalived ("ingress")</td><td>Load balancer + virtual IP for RGW or NFS</td></tr>
+<tr><td>rbd-mirror / cephfs-mirror</td><td>Async replication of RBD images / CephFS dirs to another cluster</td></tr>
+<tr><td>nfs (NFS-Ganesha)</td><td>Export CephFS (or RGW buckets) over NFS</td></tr>
+<tr><td>nvmeof</td><td>NVMe-over-TCP gateway for block storage (replaces the deprecated iSCSI gateway)</td></tr>
+</table>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="mon" data-part="Part 2 — RADOS Internals" data-title="MON: Monitors, Paxos & Quorum">
+<h2><span class="num">2.2</span>MON — Monitors, Paxos & Quorum</h2>
+<p>Monitors maintain the <b>cluster map</b> (see next sections) and agree on every change using the <b>Paxos</b> consensus algorithm. A change is accepted only if a <b>majority (quorum)</b> of MONs agree. Clients first contact a MON to get the maps and to authenticate (cephx).</p>
+<h3>Why an odd number?</h3>
+<div class="widget" id="w-quorum"><div class="wt">🧮 Quorum calculator</div>
+<label>Number of MONs <input type="number" id="qN" min="1" max="9" value="3"></label>
+<button onclick="calcQuorum()">Calculate</button>
+<div class="out" id="qOut"></div></div>
+<table>
+<tr><th>MONs</th><th>Majority</th><th>Can lose</th><th>Verdict</th></tr>
+<tr><td>1</td><td>1</td><td>0</td><td>❌ labs only</td></tr>
+<tr><td>2</td><td>2</td><td>0</td><td>❌ worse than 1</td></tr>
+<tr><td>3</td><td>2</td><td>1</td><td>✅ standard</td></tr>
+<tr><td>4</td><td>3</td><td>1</td><td>⚠️ no gain over 3</td></tr>
+<tr><td>5</td><td>3</td><td>2</td><td>✅ large clusters</td></tr>
+</table>
+<div class="callout warn"><b class="t">Losing quorum</b>If the majority of MONs is down, the cluster <b>freezes</b> (clients cannot get maps, I/O stops) — but <b>no data is lost</b>. Ceph prefers stopping over risking inconsistency ("safety first").</div>
+<h3>Operational facts</h3>
+<ul>
+<li>MON data lives in a RocksDB store (<code>/var/lib/ceph/&lt;fsid&gt;/mon.&lt;host&gt;</code>); put it on SSD.</li>
+<li>MONs need <b>accurate time</b> (chrony/NTP). Drift causes <code>HEALTH_WARN clock skew detected</code>.</li>
+<li>Ports: <b>3300</b> (msgr2) and <b>6789</b> (legacy msgr1).</li>
+<li>Place MONs in different failure domains (hosts/racks/AZs).</li>
+</ul>
+<pre><code>ceph mon stat
+ceph quorum_status -f json-pretty
+ceph mon dump</code></pre>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="mgr" data-part="Part 2 — RADOS Internals" data-title="MGR: Manager & Modules">
+<h2><span class="num">2.3</span>MGR — Manager & Modules</h2>
+<p>The manager collects runtime metrics and hosts <b>modules</b> (Python plugins). One MGR is <b>active</b>, others are <b>standby</b> and take over within seconds. MGR is <b>not in the data path</b> — if all MGRs die, client I/O continues, but you lose stats, dashboard and orchestration until one returns.</p>
+<table>
+<tr><th>Module</th><th>Purpose</th></tr>
+<tr><td>dashboard</td><td>Web UI (default port 8443 HTTPS)</td></tr>
+<tr><td>prometheus</td><td>Metrics endpoint (port 9283)</td></tr>
+<tr><td>cephadm / orchestrator</td><td>Deploys and manages daemons (<code>ceph orch …</code>)</td></tr>
+<tr><td>pg_autoscaler</td><td>Chooses pg_num per pool automatically</td></tr>
+<tr><td>balancer</td><td>Evens out data distribution (upmap mode)</td></tr>
+<tr><td>crash, telemetry, alerts, nfs, rgw, volumes</td><td>Crash reports, opt-in anonymous telemetry, email alerts, NFS/RGW/CephFS management helpers</td></tr>
+</table>
+<pre><code>ceph mgr stat              # which MGR is active
+ceph mgr module ls
+ceph mgr module enable &lt;name&gt;
+ceph mgr fail              # force failover to a standby</code></pre>
+<div class="callout tip"><b class="t">Dashboard follows the active MGR</b>Only the active MGR serves the dashboard. Standbys redirect. In production put a load balancer or DNS in front so users are unaffected by failover.</div>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="osd" data-part="Part 2 — RADOS Internals" data-title="OSD: States, Heartbeats, Self-Healing">
+<h2><span class="num">2.4</span>OSD — The Workers</h2>
+<p>One OSD daemon manages <b>one disk</b>. OSDs store objects, replicate to peers, detect failures via <b>heartbeats</b>, recover/backfill data and <b>scrub</b> it for corruption.</p>
+<h3>Two independent states</h3>
+<table>
+<tr><th>State</th><th>Meaning</th></tr>
+<tr><td><b>up</b> / <b>down</b></td><td>Is the daemon running and responding?</td></tr>
+<tr><td><b>in</b> / <b>out</b></td><td>Is the OSD counted as a home for data (in the CRUSH placement)?</td></tr>
+</table>
+<p>Normal = <b>up + in</b>. A failed OSD becomes <b>down + in</b> (data still mapped to it, served from other copies), and after <code>mon_osd_down_out_interval</code> (default <b>600 s</b>) it is marked <b>out</b> → data is re-replicated elsewhere.</p>
+<h3>Failure timeline</h3>
+<div class="flow"><span class="st">Disk fails</span><span class="ar">→</span><span class="st">Peers miss heartbeats (~20 s)</span><span class="ar">→</span><span class="st">MON marks OSD <b>down</b><br>HEALTH_WARN, I/O continues</span><span class="ar">→</span><span class="st">10 min later: <b>out</b></span><span class="ar">→</span><span class="st">Recovery/backfill rebuilds copies</span><span class="ar">→</span><span class="st">HEALTH_OK</span></div>
+<div class="callout tip"><b class="t">Planned maintenance</b>Before rebooting a node: <code>ceph osd set noout</code> (prevents needless data movement), reboot, then <code>ceph osd unset noout</code>. With cephadm prefer <code>ceph orch host maintenance enter &lt;host&gt;</code> / <code>exit</code>.</div>
+<h3>Try it: failure simulator (3 hosts, size=3, min_size=2)</h3>
+<div class="widget" id="w-fail"><div class="wt">💥 Click a host to turn it off/on</div>
+<div class="hosts" id="failHosts"></div>
+<div class="out" id="failOut"></div></div>
+<h3>Scrubbing</h3>
+<ul>
+<li><b>Scrub</b> (daily by default): compares object metadata between replicas.</li>
+<li><b>Deep scrub</b> (weekly): reads all data and verifies checksums. Finds silent corruption ("bit rot").</li>
+<li>Inconsistent PGs → <code>ceph health detail</code> → <code>ceph pg repair &lt;pgid&gt;</code> (after understanding the cause).</li>
+</ul>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="maps" data-part="Part 2 — RADOS Internals" data-title="Cluster Maps & Epochs">
+<h2><span class="num">2.5</span>The Cluster Map</h2>
+<p>The "cluster map" is a set of maps maintained by MONs. Each has an <b>epoch</b> (version number) that increases with every change; clients and OSDs always use the latest epoch.</p>
+<table>
+<tr><th>Map</th><th>Contains</th><th>Command</th></tr>
+<tr><td>Monitor map</td><td>MON addresses, fsid</td><td><code>ceph mon dump</code></td></tr>
+<tr><td>OSD map</td><td>Every OSD, up/down, in/out, pools and their settings</td><td><code>ceph osd dump</code></td></tr>
+<tr><td>PG map / PG stats</td><td>PG states and statistics (maintained by MGR)</td><td><code>ceph pg stat</code>, <code>ceph pg dump</code></td></tr>
+<tr><td>CRUSH map</td><td>Hardware hierarchy + placement rules</td><td><code>ceph osd tree</code>, <code>ceph osd crush dump</code></td></tr>
+<tr><td>MDS / FS map</td><td>CephFS filesystems and MDS states</td><td><code>ceph fs dump</code></td></tr>
+</table>
+<p>Each cluster also has a unique <b>fsid</b> (UUID) — e.g. <code>acc28269-e82f-11f1-...</code> — used in paths, container names and the dashboard.</p>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="placement" data-part="Part 2 — RADOS Internals" data-title="Pools, PGs & Data Placement">
+<h2><span class="num">2.6</span>Pools, Placement Groups & Data Placement</h2>
+<div class="flow"><span class="st">Data (file / block / S3 object)</span><span class="ar">→</span><span class="st">split into RADOS objects (typ. 4 MB)</span><span class="ar">→</span><span class="st">Pool</span><span class="ar">→</span><span class="st">PG = hash(name) mod pg_num</span><span class="ar">→</span><span class="st">CRUSH(PG) → [OSD list]</span></div>
+<h3>Pools</h3>
+<p>A <b>pool</b> is a logical partition with its own rules: replication or EC, <code>size</code>, <code>min_size</code>, <code>pg_num</code>, CRUSH rule, application tag (rbd / cephfs / rgw), quotas.</p>
+<pre><code>ceph osd pool create mypool
+ceph osd pool application enable mypool rgw
+ceph osd pool set mypool size 3
+ceph osd pool set mypool min_size 2
+ceph osd pool ls detail
+ceph df</code></pre>
+<h3>Placement Groups (PGs)</h3>
+<p>Tracking billions of objects individually would be too expensive, so objects are grouped into <b>PGs</b>. Ceph tracks, peers, replicates and recovers <b>PGs</b>, not individual objects.</p>
+<div class="analogy">PGs are postal codes. Letters (objects) are sorted by postal code; each postal code is assigned to a delivery team (a set of OSDs).</div>
+<ul>
+<li>PG ID format: <code>&lt;pool-id&gt;.&lt;hex&gt;</code>, e.g. <code>3.1f</code>.</li>
+<li>The ordered OSD list for a PG is the <b>acting set</b>; the first is the <b>primary</b>.</li>
+<li>Target ≈ <b>100 PGs per OSD</b> (counting replicas); powers of two. The <b>pg_autoscaler</b> manages this — give it hints with <code>target_size_ratio</code>.</li>
+</ul>
+<div class="widget" id="w-place"><div class="wt">🎯 Data placement simulator (simplified CRUSH)</div>
+<label>Object name <input id="pName" value="invoice-2026-001.pdf" style="width:200px"></label>
+<label>Pool ID <input type="number" id="pPool" value="7"></label>
+<label>pg_num <select id="pPg"><option>32</option><option selected>64</option><option>128</option><option>256</option></select></label><br>
+<label>Hosts <input type="number" id="pHosts" value="4" min="1" max="10"></label>
+<label>OSDs per host <input type="number" id="pOsds" value="3" min="1" max="8"></label>
+<label>Replicas (size) <input type="number" id="pSize" value="3" min="1" max="6"></label>
+<button onclick="simPlace()">Place it</button>
+<div class="out" id="pOut"></div><div class="osdgrid" id="pGrid"></div>
+<p style="font-size:13px;color:var(--muted)">Uses a simple hash (FNV-1a) and straw2-like random draws to mimic CRUSH: copies always land on <b>different hosts</b> (failure domain = host). Real Ceph uses rjenkins hashing and the real CRUSH map, but the principle is identical. Try changing the object name or adding a host — notice most placements stay the same.</p>
+</div>
+<h3>PG states you will see</h3>
+<table>
+<tr><th>State</th><th>Meaning</th><th>Worry?</th></tr>
+<tr><td>active+clean</td><td>All copies present, I/O OK</td><td>😊 goal</td></tr>
+<tr><td>peering</td><td>OSDs agreeing on latest data</td><td>🙂 brief</td></tr>
+<tr><td>degraded / undersized</td><td>Missing copies, I/O still OK</td><td>😐 recovery should fix</td></tr>
+<tr><td>recovering / backfilling / remapped</td><td>Data being rebuilt or moved</td><td>🙂 healing</td></tr>
+<tr><td>scrubbing / scrubbing+deep</td><td>Consistency check</td><td>😊 normal</td></tr>
+<tr><td>inconsistent</td><td>Scrub found mismatching copies</td><td>😟 investigate, repair</td></tr>
+<tr><td>stale</td><td>Primary OSD not reporting</td><td>😟 OSDs down</td></tr>
+<tr><td>incomplete / down / inactive</td><td>Not enough OSDs to serve I/O</td><td>😱 act now</td></tr>
+</table>
+<pre><code>ceph osd map &lt;pool&gt; &lt;object-name&gt;   # show PG + OSDs for an object
+ceph pg stat
+ceph pg dump_stuck
+ceph osd pool autoscale-status</code></pre>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="crush" data-part="Part 2 — RADOS Internals" data-title="CRUSH Deep Dive">
+<h2><span class="num">2.7</span>CRUSH Deep Dive</h2>
+<p><b>CRUSH</b> = Controlled Replication Under Scalable Hashing. A deterministic algorithm: given a PG ID, the CRUSH map and a rule, every client computes the same OSD list — no lookup tables.</p>
+<h3>The CRUSH map hierarchy</h3>
+<pre><code>root default
+ └─ datacenter dc1
+     ├─ rack r1 ─ host node1 ─ osd.0 osd.1 osd.2
+     ├─ rack r2 ─ host node2 ─ osd.3 osd.4 osd.5
+     └─ rack r3 ─ host node3 ─ osd.6 osd.7 osd.8</code></pre>
+<ul>
+<li>Nodes of the tree are <b>buckets</b> (types: root, region, datacenter, room, row, rack, host…). Algorithm: <b>straw2</b> (default).</li>
+<li>Leaves are OSDs with a <b>weight</b> ≈ capacity in TiB. Bigger disks get proportionally more data.</li>
+<li><b>Device classes</b> (<code>hdd</code>, <code>ssd</code>, <code>nvme</code>) are detected automatically.</li>
+</ul>
+<h3>Failure domain</h3>
+<table>
+<tr><th>Failure domain</th><th>Copies separated across</th><th>Survives</th></tr>
+<tr><td>osd</td><td>different disks (maybe same server!)</td><td>disk loss only ❌ not for production</td></tr>
+<tr><td><b>host</b> (default)</td><td>different servers</td><td>server loss ✅</td></tr>
+<tr><td>rack</td><td>different racks</td><td>rack/power/switch loss</td></tr>
+<tr><td>datacenter / zone</td><td>different sites/AZs</td><td>site loss (needs low latency or stretch mode)</td></tr>
+</table>
+<div class="callout warn"><b class="t">Rule of thumb</b>You need at least as many failure-domain units as copies (size=3 + host ⇒ ≥3 hosts). Use <b>at least one more</b> (≥4) so Ceph has somewhere to heal to when one fails.</div>
+<h3>Rules</h3>
+<pre><code># replicated, separate copies by host, only SSDs
+ceph osd crush rule create-replicated fast-ssd default host ssd
+ceph osd crush rule create-replicated bulk-hdd default host hdd
+ceph osd pool set default.rgw.buckets.index crush_rule fast-ssd
+ceph osd pool set default.rgw.buckets.data  crush_rule bulk-hdd
+ceph osd crush rule ls
+ceph osd tree</code></pre>
+<h3>Minimal data movement</h3>
+<p>When you add or remove an OSD/host, CRUSH moves only a proportional share of PGs — not everything. Adding capacity is an online, background operation.</p>
+<h3>Advanced</h3>
+<ul>
+<li><b>Stretch mode</b>: two data sites + a tiebreaker MON at a third site; pools use size 4 (2 per site). For metro-distance deployments.</li>
+<li><b>Primary affinity</b>: influence which OSD is primary (e.g., prefer faster disks for reads).</li>
+<li><b>upmap / balancer</b>: fine-grained exceptions to CRUSH to perfectly balance PGs.</li>
+</ul>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="protection" data-part="Part 2 — RADOS Internals" data-title="Replication vs Erasure Coding">
+<h2><span class="num">2.8</span>Data Protection: Replication vs Erasure Coding</h2>
+<h3>Replication</h3>
+<p><b>size</b> = number of copies (usually 3). <b>min_size</b> = minimum copies required to accept I/O (usually 2).</p>
+<table>
+<tr><th>Copies available (size 3 / min_size 2)</th><th>Result</th></tr>
+<tr><td>3</td><td>✅ active+clean</td></tr>
+<tr><td>2</td><td>⚠️ degraded, I/O continues, Ceph rebuilds the 3rd copy</td></tr>
+<tr><td>1</td><td>🛑 I/O blocked for that PG until a 2nd copy returns</td></tr>
+</table>
+<div class="callout danger"><b class="t">Never size=2 / min_size=1 in production</b>One more failure while writing to a single copy = permanent data loss. This is the most common real-world cause of Ceph data loss.</div>
+<h3>Erasure Coding (EC)</h3>
+<p>Split each object into <b>k</b> data chunks and compute <b>m</b> parity chunks. Any <b>k</b> of the <b>k+m</b> chunks rebuild the object. Survives loss of <b>m</b> chunks.</p>
+<pre><code>EC 4+2:  [D1][D2][D3][D4] + [P1][P2]   → 1.5× raw overhead, survives 2 failures</code></pre>
+<table>
+<tr><th></th><th>Replication ×3</th><th>EC 4+2</th><th>EC 8+3</th></tr>
+<tr><td>Raw needed for 100 TB usable</td><td>300 TB</td><td>150 TB</td><td>~138 TB</td></tr>
+<tr><td>Efficiency</td><td>33%</td><td>67%</td><td>73%</td></tr>
+<tr><td>Failures tolerated</td><td>2</td><td>2</td><td>3</td></tr>
+<tr><td>Min hosts (failure domain host)</td><td>3</td><td>6 (k+m)</td><td>11</td></tr>
+<tr><td>Recommended hosts</td><td>4+</td><td>7+ (k+m+1)</td><td>12+</td></tr>
+<tr><td>Small random writes</td><td>✅ fast</td><td>❌ slow</td><td>❌ slow</td></tr>
+<tr><td>Best for</td><td>DBs, VMs, metadata, RGW index</td><td>S3 data, backups, archives</td><td>Large archives</td></tr>
+</table>
+<ul>
+<li>EC default <code>min_size = k+1</code>.</li>
+<li>Plugins: <b>jerasure</b> (default), <b>isa</b> (Intel-optimised), <b>clay</b> (less recovery traffic), <b>lrc</b> (locally repairable), <b>shec</b>.</li>
+<li>RBD/CephFS on EC require <code>allow_ec_overwrites true</code> and a replicated pool for metadata.</li>
+<li>For RGW: put <b>buckets.data</b> on EC, keep <b>index/meta/log</b> pools replicated.</li>
+</ul>
+<pre><code>ceph osd erasure-code-profile set ec-4-2 k=4 m=2 crush-failure-domain=host crush-device-class=hdd
+ceph osd pool create default.rgw.buckets.data erasure ec-4-2
+ceph osd pool application enable default.rgw.buckets.data rgw</code></pre>
+<div class="widget" id="w-cap"><div class="wt">📏 Capacity planner</div>
+<label>Hosts <input type="number" id="cH" value="4" min="1"></label>
+<label>Disks/host <input type="number" id="cD" value="6" min="1"></label>
+<label>Disk size (TB) <input type="number" id="cS" value="8" min="0.1" step="0.1"></label><br>
+<label>Protection <select id="cM" onchange="document.getElementById('ecBox').style.display=this.value==='ec'?'inline':'none';document.getElementById('repBox').style.display=this.value==='rep'?'inline':'none'"><option value="rep">Replication</option><option value="ec">Erasure coding</option></select></label>
+<span id="repBox"><label>size <input type="number" id="cR" value="3" min="1" max="6"></label></span>
+<span id="ecBox" style="display:none"><label>k <input type="number" id="cK" value="4" min="1"></label><label>m <input type="number" id="cMm" value="2" min="1"></label></span>
+<label>Max fill % <input type="number" id="cF" value="75" min="10" max="95"></label>
+<button onclick="calcCap()">Calculate</button>
+<div class="out" id="cOut"></div></div>
+<h3>Full ratios (per OSD!)</h3>
+<table>
+<tr><th>Ratio</th><th>Default</th><th>Effect</th></tr>
+<tr><td>nearfull</td><td>85%</td><td>HEALTH_WARN — add capacity</td></tr>
+<tr><td>backfillfull</td><td>90%</td><td>No more backfill <i>into</i> that OSD</td></tr>
+<tr><td>full</td><td>95%</td><td>🛑 Writes stop for affected pools</td></tr>
+</table>
+<div class="callout warn"><b class="t">Plan for failure headroom</b>Size so that after losing your largest failure domain (e.g., one host) the remaining OSDs stay below nearfull. With 4 hosts you lose 25% of raw capacity when one fails.</div>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="io-path" data-part="Part 2 — RADOS Internals" data-title="Read/Write Path & Consistency">
+<h2><span class="num">2.9</span>Read / Write Path, Peering & Recovery</h2>
+<h3>Replicated write</h3>
+<div class="flow"><span class="st">① Client → primary OSD</span><span class="ar">→</span><span class="st">② Primary → replicas (cluster network)</span><span class="ar">→</span><span class="st">③ Replicas persist & ack</span><span class="ar">→</span><span class="st">④ Primary acks client</span></div>
+<p>The client is acknowledged <b>only after all replicas in the acting set have persisted the write</b> → <b>strong consistency</b>. Reads are served by the primary by default.</p>
+<h3>EC write</h3>
+<p>The primary encodes the object into k+m chunks and sends one chunk to each OSD in the acting set; acknowledged after enough chunks are persisted. Partial overwrites need read-modify-write → slower for small writes.</p>
+<h3>Peering</h3>
+<p>After any map change, OSDs in a PG <b>peer</b>: they compare PG logs, agree on the authoritative history and which objects are missing. Only then does the PG go <b>active</b>.</p>
+<h3>Recovery vs backfill</h3>
+<ul>
+<li><b>Recovery</b>: replay recent changes from the PG log to an OSD that was briefly down.</li>
+<li><b>Backfill</b>: copy the whole PG to a new/replacement OSD (log not sufficient).</li>
+<li>Throttles: <code>osd_max_backfills</code>, <code>osd_recovery_max_active</code>; with the default <b>mClock</b> scheduler prefer profiles: <code>ceph config set osd osd_mclock_profile high_client_ops</code> or <code>high_recovery_ops</code>.</li>
+</ul>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="bluestore" data-part="Part 2 — RADOS Internals" data-title="BlueStore (On-Disk Format)">
+<h2><span class="num">2.10</span>BlueStore — How OSDs Store Data</h2>
+<p><b>BlueStore</b> (default since Luminous) writes directly to the <b>raw block device</b> — no ext4/XFS in between.</p>
+<ul>
+<li>Object data → raw disk space managed by BlueStore's allocator.</li>
+<li>Metadata → embedded <b>RocksDB</b> on <b>BlueFS</b>.</li>
+<li><b>WAL</b> (write-ahead log) and <b>DB</b> can be placed on faster devices (e.g., NVMe in front of HDDs).</li>
+<li><b>Checksums</b> (crc32c) on all data and metadata — verified on every read.</li>
+<li>Inline <b>compression</b> (lz4, snappy, zstd, zlib) per pool.</li>
+<li>Memory: <code>osd_memory_target</code> (default 4 GiB per OSD) — plan RAM accordingly; cephadm can autotune.</li>
+</ul>
+<div class="callout"><b class="t">Why Ceph needs empty disks</b>BlueStore takes over the whole device (via LVM, created by <code>ceph-volume</code>). Disks with partitions/filesystems are rejected (<code>ceph orch device ls</code> shows "Available: No" and a reason). Wipe a disk with <code>ceph orch device zap &lt;host&gt; &lt;path&gt; --force</code> (destroys data!).</div>
+<table>
+<tr><th>HDD OSD layout</th><th>Recommendation</th></tr>
+<tr><td>block (data)</td><td>HDD</td></tr>
+<tr><td>block.db (RocksDB)</td><td>NVMe/SSD, ~1–4% of data device size (more for RGW-heavy omap)</td></tr>
+<tr><td>block.wal</td><td>Lives with DB unless a faster device exists</td></tr>
+</table>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="network" data-part="Part 2 — RADOS Internals" data-title="Networking">
+<h2><span class="num">2.11</span>Networking</h2>
+<table>
+<tr><th>Network</th><th>Carries</th><th>Notes</th></tr>
+<tr><td><b>Public</b> (<code>public_network</code>)</td><td>Client ↔ MON/OSD/RGW, MON traffic</td><td>Must include <b>all hosts</b> running MONs/OSDs</td></tr>
+<tr><td><b>Cluster</b> (<code>cluster_network</code>, optional)</td><td>OSD ↔ OSD replication, recovery, heartbeats</td><td>Isolates heavy recovery from clients</td></tr>
+</table>
+<p>Writes cost extra network: with size 3, the cluster network carries ~2× client write bandwidth. Recommended: <b>≥10 GbE, commonly 25 GbE+</b>, jumbo frames optional, redundant links (bonding).</p>
+<h3>Ports</h3>
+<table>
+<tr><th>Port</th><th>Service</th></tr>
+<tr><td>3300, 6789</td><td>MON (msgr2, msgr1)</td></tr>
+<tr><td>6800–7300</td><td>OSD, MGR, MDS</td></tr>
+<tr><td>8443</td><td>Dashboard (HTTPS)</td></tr>
+<tr><td>9283</td><td>MGR Prometheus exporter</td></tr>
+<tr><td>80 / 443 or custom (e.g., 8080)</td><td>RGW (S3)</td></tr>
+<tr><td>9095 / 3000 / 9093 / 9100</td><td>Prometheus / Grafana / Alertmanager / node-exporter</td></tr>
+</table>
+<div class="callout tip"><b class="t">Real-world gotcha</b>cephadm bootstrap infers <code>public_network</code> from the first host's subnet. If other hosts sit in other subnets (e.g., different cloud AZs), widen it before adding MONs: <code>ceph config set mon public_network 172.31.0.0/16</code>.</div>
+<p><b>msgr2</b> supports <b>secure mode</b> (on-the-wire encryption): <code>ms_cluster_mode</code>, <code>ms_service_mode</code>, <code>ms_client_mode</code> = <code>secure</code>.</p>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="security" data-part="Part 2 — RADOS Internals" data-title="Security (cephx, RBAC, Encryption)">
+<h2><span class="num">2.12</span>Security</h2>
+<h3>cephx authentication</h3>
+<p>Every daemon and client has a name (<code>client.admin</code>, <code>osd.3</code>, <code>client.k8s</code>) and a secret key in a <b>keyring</b>. <b>Capabilities (caps)</b> restrict what each identity can do.</p>
+<pre><code>ceph auth ls
+ceph auth get-or-create client.app1 mon 'allow r' osd 'allow rw pool=app1-data'
+ceph auth get client.admin</code></pre>
+<ul>
+<li><code>/etc/ceph/ceph.conf</code> — where MONs are.</li>
+<li><code>/etc/ceph/ceph.client.admin.keyring</code> — full admin; guard it like root.</li>
+<li><b>Client tool versions should match the cluster</b>. Mismatched versions can fail to parse newer keyrings; with cephadm use <code>cephadm shell</code> for an exactly matching toolset.</li>
+</ul>
+<h3>Layers of security</h3>
+<table>
+<tr><th>Layer</th><th>Mechanism</th></tr>
+<tr><td>Cluster internal</td><td>cephx, msgr2 secure mode, private networks/firewalls</td></tr>
+<tr><td>Dashboard</td><td>Per-user accounts, <b>RBAC roles</b> (administrator, read-only, rgw-manager, block-manager, cluster-manager, custom roles), SSO (SAML2/OAuth2), TLS</td></tr>
+<tr><td>S3 (RGW)</td><td>Access/secret keys (SigV4), bucket policies, ACLs, STS, TLS, SSE encryption</td></tr>
+<tr><td>At rest</td><td>OSD encryption with dm-crypt (<code>encrypted: true</code> in OSD spec), RGW SSE-C/SSE-S3/SSE-KMS</td></tr>
+</table>
+<div class="callout warn"><b class="t">Admin dashboard ≠ end-user portal</b>Even a "read-only" dashboard user sees hosts, IPs and all buckets. Developers should receive <b>S3 credentials only</b>, not dashboard logins. See <a href="#rgw-browser">S3 browsers</a>.</div>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<!-- ======================= PART 3 ======================= -->
+<div class="part-title">Part 3 — Block & File<small>RBD and CephFS essentials</small></div>
+
+<section class="doc" id="rbd" data-part="Part 3 — Block & File" data-title="RBD (Block Storage)">
+<h2><span class="num">3.1</span>RBD — Block Storage</h2>
+<p>An RBD <b>image</b> is a virtual disk striped into (default 4 MB) RADOS objects named <code>rbd_data.&lt;id&gt;.&lt;offset&gt;</code>. Features: thin provisioning, resize, snapshots, copy-on-write clones, exclusive lock, object map, mirroring (<b>rbd-mirror</b>).</p>
+<pre><code>ceph osd pool create rbd-pool && rbd pool init rbd-pool
+rbd create rbd-pool/disk1 --size 10G
+rbd info rbd-pool/disk1 && rbd du rbd-pool/disk1
+sudo rbd map rbd-pool/disk1 && sudo mkfs.xfs /dev/rbd0
+rbd snap create rbd-pool/disk1@before-upgrade
+rbd snap protect rbd-pool/disk1@before-upgrade
+rbd clone rbd-pool/disk1@before-upgrade rbd-pool/disk1-clone
+rbd bench --io-type write rbd-pool/disk1 --io-total 200M</code></pre>
+<div class="callout warn"><b class="t">Golden rule</b>One image + normal filesystem = mount on <b>one</b> node at a time. Sharing needs CephFS.</div>
+<p>Clients: <b>krbd</b> (Linux kernel, <code>/dev/rbdX</code>) or <b>librbd</b> (QEMU/KVM, OpenStack, Proxmox). Kubernetes: <code>rbd.csi.ceph.com</code> → ReadWriteOnce / raw Block volumes.</p>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="cephfs" data-part="Part 3 — Block & File" data-title="CephFS (File Storage)">
+<h2><span class="num">3.2</span>CephFS — File Storage</h2>
+<p>A POSIX filesystem mountable by many clients at once. Needs a <b>metadata pool</b> (replicated, SSD), a <b>data pool</b>, and <b>MDS</b> daemons. File <i>contents</i> flow directly between clients and OSDs; only metadata goes via MDS.</p>
+<pre><code>ceph fs volume create myfs                # creates pools + MDS
+ceph fs set myfs allow_standby_replay true
+ceph fs authorize myfs client.app1 / rw
+mount -t ceph &lt;mon-ip&gt;:6789:/ /mnt/cephfs -o name=app1,secretfile=/etc/ceph/app1.secret
+setfattr -n ceph.quota.max_bytes -v 107374182400 /mnt/cephfs/projects
+mkdir /mnt/cephfs/projects/.snap/snap1     # snapshot
+ceph fs subvolume create myfs vol1 --size 10737418240
+ceph nfs cluster create mynfs && ceph nfs export create cephfs --cluster-id mynfs --pseudo-path /shared --fsname myfs</code></pre>
+<p>Kubernetes: <code>cephfs.csi.ceph.com</code> → ReadWriteMany volumes (uses subvolumes).</p>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<!-- ======================= PART 4 ======================= -->
+<div class="part-title">Part 4 — S3 Object Storage with RGW<small>The deep dive — how applications use Ceph</small></div>
+
+<section class="doc" id="rgw-arch" data-part="Part 4 — S3 / RGW (Focus)" data-title="RGW Architecture">
+<h2><span class="num">4.1</span>RGW Architecture</h2>
+<p><b>RGW (RADOS Gateway, <code>radosgw</code>)</b> is an HTTP server that implements the <b>Amazon S3 API</b> (and OpenStack Swift) on top of RADOS. Any S3 client — AWS CLI, AWS SDK for Java/Python/Go/JS, rclone, backup tools — works by pointing it at the RGW endpoint.</p>
+<div class="diagram"><div class="stack">
+<div class="row"><div class="box b-app">Java service (AWS SDK)</div><div class="box b-app">aws-cli / rclone</div><div class="box b-app">Backup tool (Velero, Veeam…)</div><div class="box b-app">Browser (presigned URL)</div></div>
+<div class="row"><div class="box b-lib">Load balancer + TLS<small>cephadm ingress (HAProxy + keepalived) or external LB · https://s3.company.lan</small></div></div>
+<div class="row"><div class="box b-if">RGW #1<small>beast frontend</small></div><div class="box b-if">RGW #2</div><div class="box b-if">RGW #N<small>stateless — scale out</small></div></div>
+<div class="row"><div class="box b-rados">RADOS pools: .rgw.root · zone.rgw.meta · .log · .control · .buckets.index · .buckets.data · .buckets.non-ec</div></div>
+<div class="row"><div class="box b-hw">OSDs on many hosts (replicated or EC)</div></div>
+</div></div>
+<ul>
+<li><b>Stateless</b>: all state lives in RADOS → run many RGWs, put a load balancer in front, scale horizontally.</li>
+<li><b>Frontend</b>: <b>beast</b> (Boost.Asio based, default). Supports HTTP and HTTPS.</li>
+<li>Each RGW uses librados internally; it caches metadata and coordinates via the <code>control</code> pool (watch/notify).</li>
+<li>Deployed by cephadm as service <code>rgw.&lt;name&gt;</code>.</li>
+</ul>
+<h3>Interactive: life of an S3 PUT</h3>
+<div class="widget steps" id="w-put"><div class="wt">▶ Step through <code>PUT s3://dev-teamsync-documents/2026/11/invoice.pdf</code></div>
+<div class="s on"><b>1. Client signs the request</b> — the SDK computes an AWS <b>Signature V4</b> using the secret key and sends <code>PUT /dev-teamsync-documents/2026/11/invoice.pdf</code> (path-style) to the endpoint.</div>
+<div class="s"><b>2. Load balancer</b> terminates TLS (or passes it through) and forwards to a healthy RGW.</div>
+<div class="s"><b>3. RGW authenticates</b> — finds the user by access key (from the <code>meta</code> pool, cached), recomputes the signature, checks clock skew (±15 min), then evaluates bucket policy/ACL/quota.</div>
+<div class="s"><b>4. RGW writes data</b> — the first chunk goes into the <b>head object</b> (up to ~4 MB) and larger payloads into <b>tail objects</b> (striped, default 4 MB) in <code>buckets.data</code>. Placement of each RADOS object is computed with <b>CRUSH</b>.</div>
+<div class="s"><b>5. OSDs replicate</b> — primary OSD replicates (or EC-encodes) to the acting set; acks when durable.</div>
+<div class="s"><b>6. RGW updates the bucket index</b> — a two-phase (prepare/complete) update of the bucket's <b>index shard</b> (omap in <code>buckets.index</code>) so listings show the object.</div>
+<div class="s"><b>7. Response</b> — RGW returns <code>200 OK</code> with an <b>ETag</b> (MD5 of the object for non-multipart uploads). Optional: log entries for multisite sync, bucket notifications to Kafka/HTTP.</div>
+<div style="margin-top:10px"><button onclick="stepPut(-1)">◀ Back</button> <button onclick="stepPut(1)">Next ▶</button> <span id="putIdx" style="margin-left:8px;color:var(--muted)">1 / 7</span></div>
+</div>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="rgw-layout" data-part="Part 4 — S3 / RGW (Focus)" data-title="How S3 Objects Are Stored in RADOS">
+<h2><span class="num">4.2</span>How S3 Objects Are Stored in RADOS</h2>
+<table>
+<tr><th>S3 concept</th><th>RADOS representation</th></tr>
+<tr><td>Bucket</td><td>Bucket entrypoint + bucket instance metadata (in <code>meta</code> pool) + <b>index objects</b> (one per shard) in <code>buckets.index</code></td></tr>
+<tr><td>Object (small)</td><td>One <b>head</b> RADOS object in <code>buckets.data</code> (data + xattrs: ACL, content-type, user metadata, manifest)</td></tr>
+<tr><td>Object (large)</td><td>Head object + <b>tail</b> objects (shadow objects, default stripe 4 MB) described by a <b>manifest</b></td></tr>
+<tr><td>Multipart upload</td><td>Each part stored as separate RADOS objects (<code>buckets.non-ec</code> holds upload metadata); <i>CompleteMultipartUpload</i> builds the manifest. ETag = <code>md5-of-part-md5s-N</code></td></tr>
+<tr><td>Listing</td><td>Reads the bucket <b>index shards</b> (omap key/value), not the data</td></tr>
+<tr><td>Delete</td><td>Removes index entry; tail objects go to <b>garbage collection</b> (<code>rgw gc</code>) and are deleted asynchronously</td></tr>
+</table>
+<div class="callout"><b class="t">Keys aren't folders</b>The key <code>2026/11/invoice.pdf</code> is a single flat name. Tools <i>display</i> <code>/</code> as folders using the <code>prefix</code> and <code>delimiter</code> parameters of ListObjectsV2.</div>
+<pre><code>rados -p default.rgw.buckets.data ls | head        # raw RADOS objects
+radosgw-admin object stat --bucket=dev-teamsync-documents --object=test/hello.txt
+radosgw-admin gc list --include-all</code></pre>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="rgw-pools" data-part="Part 4 — S3 / RGW (Focus)" data-title="RGW Pools & Placement Targets">
+<h2><span class="num">4.3</span>RGW Pools, Placement Targets & Storage Classes</h2>
+<table>
+<tr><th>Pool (zone "default")</th><th>Holds</th><th>Recommendation</th></tr>
+<tr><td><code>.rgw.root</code></td><td>Realm / zonegroup / zone config</td><td>Replicated, small</td></tr>
+<tr><td><code>default.rgw.control</code></td><td>Watch/notify between RGWs (cache coherency)</td><td>Replicated</td></tr>
+<tr><td><code>default.rgw.meta</code></td><td>Users, keys, bucket metadata (namespaces)</td><td>Replicated, SSD</td></tr>
+<tr><td><code>default.rgw.log</code></td><td>GC, lifecycle, multisite/usage logs</td><td>Replicated, SSD</td></tr>
+<tr><td><code>default.rgw.buckets.index</code></td><td><b>Bucket listings (omap)</b></td><td><b>Replicated, SSD/NVMe — critical for performance</b></td></tr>
+<tr><td><code>default.rgw.buckets.data</code></td><td><b>Object data</b></td><td>Replicated or <b>EC (e.g., 4+2)</b> on HDD/SSD</td></tr>
+<tr><td><code>default.rgw.buckets.non-ec</code></td><td>Multipart upload metadata</td><td>Replicated</td></tr>
+</table>
+<p>Pools are created automatically on first use. For production, <b>pre-create</b> them with the right CRUSH rules and EC profile (and <code>target_size_ratio</code>) before RGW starts using them.</p>
+<h3>Placement targets & storage classes</h3>
+<p>A <b>placement target</b> maps buckets to a set of pools. <b>Storage classes</b> (e.g., <code>STANDARD</code>, <code>COLD</code>) within a target map to different data pools; lifecycle rules can <b>transition</b> objects between classes (e.g., SSD → HDD/EC after 30 days) — Ceph's equivalent of S3 tiering.</p>
+<pre><code>radosgw-admin zonegroup placement add --rgw-zonegroup default --placement-id default-placement --storage-class COLD
+radosgw-admin zone placement add --rgw-zone default --placement-id default-placement --storage-class COLD --data-pool default.rgw.cold.data</code></pre>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="rgw-multisite" data-part="Part 4 — S3 / RGW (Focus)" data-title="Realms, Zonegroups, Zones & Multisite">
+<h2><span class="num">4.4</span>Realms, Zonegroups, Zones & Multisite</h2>
+<table>
+<tr><th>Concept</th><th>Meaning</th><th>Analogy</th></tr>
+<tr><td><b>Zone</b></td><td>One Ceph cluster's set of RGW pools + gateways</td><td>A data center</td></tr>
+<tr><td><b>Zonegroup</b></td><td>Zones that replicate bucket data among themselves (one master zone)</td><td>A region</td></tr>
+<tr><td><b>Realm</b></td><td>Global namespace of users/buckets across zonegroups (one master zonegroup)</td><td>The whole company</td></tr>
+<tr><td><b>Period</b></td><td>Versioned configuration of a realm (<code>radosgw-admin period update --commit</code>)</td><td>Config release</td></tr>
+</table>
+<p>A single cluster gets a default realm/zonegroup/zone automatically. <b>Multisite</b> = several zones (usually in separate clusters/sites) with <b>asynchronous, active-active</b> replication of metadata and data. Use cases: disaster recovery, geo-distribution, migration. <b>Sync policies</b> allow per-bucket replication control.</p>
+<pre><code>radosgw-admin realm list
+radosgw-admin zonegroup get
+radosgw-admin zone get
+radosgw-admin sync status</code></pre>
+<div class="callout tip"><b class="t">Single cluster vs multisite</b>Don't stretch one cluster across distant regions (latency kills performance). Use one cluster per site and multisite replication between them.</div>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="rgw-users" data-part="Part 4 — S3 / RGW (Focus)" data-title="Users, Keys, Tenants, Accounts, Quotas">
+<h2><span class="num">4.5</span>Users, Keys, Tenants, Accounts & Quotas</h2>
+<h3>Users & keys</h3>
+<pre><code>radosgw-admin user create --uid=dev-teamsync-file-service --display-name="TeamSync DEV - File Service"
+radosgw-admin user info  --uid=dev-teamsync-file-service
+radosgw-admin user list
+radosgw-admin user modify --uid=... --display-name="..."
+radosgw-admin user rename --uid=old --new-uid=new
+radosgw-admin user suspend --uid=...   /  user enable --uid=...
+radosgw-admin user rm --uid=... [--purge-data]</code></pre>
+<h3>Key rotation (do it whenever a secret leaks)</h3>
+<pre><code>radosgw-admin key create --uid=USER --key-type=s3 --gen-access-key --gen-secret   # add new key
+# switch applications to the new key, then:
+radosgw-admin key rm --uid=USER --key-type=s3 --access-key=OLD_ACCESS_KEY</code></pre>
+<h3>Naming convention (example)</h3>
+<table>
+<tr><th>Type</th><th>Pattern</th><th>Example</th></tr>
+<tr><td>User (one per service per env)</td><td><code>&lt;env&gt;-&lt;app&gt;-&lt;service&gt;</code></td><td><code>dev-teamsync-file-service</code></td></tr>
+<tr><td>Bucket</td><td><code>&lt;env&gt;-&lt;app&gt;-&lt;purpose&gt;</code></td><td><code>dev-teamsync-documents</code></td></tr>
+</table>
+<p><b>Bucket name rules</b>: 3–63 chars, lowercase letters, digits, hyphens (avoid dots), start/end alphanumeric, not IP-formatted, unique (per tenant).</p>
+<h3>Subusers</h3><p>Mostly for Swift access (<code>user:subuser</code>) with their own permissions.</p>
+<h3>Tenants</h3><p>Separate namespaces: <code>tenant$user</code>; two tenants can own buckets with the same name. Useful for multi-team clusters.</p>
+<h3>Accounts (Squid)</h3><p>Squid introduces IAM-style <b>user accounts</b>: an account owns users, groups, roles and managed policies via an IAM-compatible API — closer to AWS account semantics. Check the release notes for your version before relying on it.</p>
+<h3>Quotas & rate limits</h3>
+<pre><code>radosgw-admin quota set --quota-scope=user --uid=USER --max-size=50G --max-objects=1000000
+radosgw-admin quota enable --quota-scope=user --uid=USER
+radosgw-admin quota set --quota-scope=bucket --uid=USER --max-size=10G
+radosgw-admin quota enable --quota-scope=bucket --uid=USER
+radosgw-admin ratelimit set --ratelimit-scope=user --uid=USER --max-read-ops=1000 --max-write-ops=500
+radosgw-admin ratelimit enable --ratelimit-scope=user --uid=USER</code></pre>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="rgw-index" data-part="Part 4 — S3 / RGW (Focus)" data-title="Bucket Index & Resharding">
+<h2><span class="num">4.6</span>Bucket Index & Resharding</h2>
+<p>Each bucket's listing is stored as <b>omap</b> (key/value) entries in one or more <b>index shard</b> objects in <code>buckets.index</code>. Too many entries in one shard = slow listings and <code>LARGE_OMAP_OBJECTS</code> warnings.</p>
+<ul>
+<li><b>Dynamic resharding</b> (on by default) splits shards automatically when a shard exceeds <code>rgw_max_objs_per_shard</code> (default 100,000 objects per shard).</li>
+<li>Recent releases create new buckets with a small default number of shards (e.g., 11).</li>
+<li>Put <code>buckets.index</code> on <b>SSD/NVMe</b> — this is the #1 RGW performance rule.</li>
+<li>Expect billions of objects? Pre-shard (<code>radosgw-admin bucket reshard --bucket=X --num-shards=N</code>) or spread across many buckets.</li>
+</ul>
+<pre><code>radosgw-admin bucket limit check
+radosgw-admin bucket stats --bucket=BUCKET
+radosgw-admin reshard list
+radosgw-admin reshard status --bucket=BUCKET</code></pre>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="rgw-features" data-part="Part 4 — S3 / RGW (Focus)" data-title="S3 Features Supported">
+<h2><span class="num">4.7</span>S3 Features in Ceph RGW</h2>
+<table>
+<tr><th>Feature</th><th>What it does</th><th>Notes</th></tr>
+<tr><td>Core ops</td><td>Create/delete bucket, PUT/GET/HEAD/DELETE object, ListObjectsV1/V2, Copy, batch delete</td><td>Fully supported</td></tr>
+<tr><td>Multipart upload</td><td>Upload large files in parts, in parallel, resumable</td><td>Use for &gt;100 MB; abort incomplete uploads via lifecycle</td></tr>
+<tr><td>Presigned URLs</td><td>Time-limited URL to GET/PUT without credentials</td><td>SigV4; great for browser uploads/downloads</td></tr>
+<tr><td>Versioning</td><td>Keep previous versions on overwrite/delete</td><td>Delete markers; costs capacity</td></tr>
+<tr><td>Lifecycle</td><td>Expire objects/versions, abort multipart, transition storage classes</td><td>Processed daily by RGW (<code>radosgw-admin lc list</code>)</td></tr>
+<tr><td>Object Lock (WORM)</td><td>Retention (Governance/Compliance) and legal hold</td><td>Requires versioning; normally enabled at bucket creation. Ransomware-resistant backups</td></tr>
+<tr><td>Bucket policies</td><td>JSON IAM-style policies (subset of AWS)</td><td>Cross-user sharing, read-only access, IP conditions</td></tr>
+<tr><td>ACLs</td><td>Canned/explicit ACLs</td><td>Prefer policies</td></tr>
+<tr><td>CORS</td><td>Allow browsers from other origins</td><td>Needed for web uploads</td></tr>
+<tr><td>Server-side encryption</td><td>SSE-C, SSE-KMS, SSE-S3</td><td>KMS backends such as HashiCorp Vault, KMIP, Barbican</td></tr>
+<tr><td>Bucket notifications</td><td>Events on create/delete → Kafka, AMQP, HTTP</td><td>Event-driven processing</td></tr>
+<tr><td>S3 Select</td><td>SQL-like queries over CSV/JSON/Parquet objects</td><td>Push-down filtering</td></tr>
+<tr><td>STS</td><td>AssumeRole, AssumeRoleWithWebIdentity (OIDC)</td><td>Temporary credentials, Keycloak integration</td></tr>
+<tr><td>Tagging, metadata</td><td>Object/bucket tags, user metadata (<code>x-amz-meta-*</code>)</td><td></td></tr>
+<tr><td>Static website</td><td>Serve buckets as websites</td><td>Needs separate RGW config</td></tr>
+<tr><td>Swift API</td><td>OpenStack object API</td><td>Same data, other protocol</td></tr>
+</table>
+<h3>Examples (AWS CLI)</h3>
+<pre><code>EP="--endpoint-url http://localhost:8080 --profile ceph-lab"
+aws $EP s3api put-bucket-versioning --bucket B --versioning-configuration Status=Enabled
+aws $EP s3api put-bucket-lifecycle-configuration --bucket B --lifecycle-configuration '{
+ "Rules":[{"ID":"expire-tmp","Status":"Enabled","Filter":{"Prefix":"tmp/"},"Expiration":{"Days":7}},
+          {"ID":"abort-mpu","Status":"Enabled","Filter":{"Prefix":""},"AbortIncompleteMultipartUpload":{"DaysAfterInitiation":3}}]}'
+aws $EP s3api create-bucket --bucket backups-locked --object-lock-enabled-for-bucket
+aws $EP s3 presign s3://B/report.pdf --expires-in 600</code></pre>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="rgw-security" data-part="Part 4 — S3 / RGW (Focus)" data-title="S3 Access Control & Bucket Policies">
+<h2><span class="num">4.8</span>S3 Access Control & Bucket Policies</h2>
+<p>By default a bucket and its objects are accessible only by the <b>owner</b> (the RGW user that created it). Grant others access with a <b>bucket policy</b>.</p>
+<h4>Example: give a reporting service read-only access</h4>
+<pre><code>{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Sid": "ReportingReadOnly",
+    "Effect": "Allow",
+    "Principal": {"AWS": ["arn:aws:iam:::user/dev-teamsync-reporting-service"]},
+    "Action": ["s3:GetObject", "s3:ListBucket"],
+    "Resource": ["arn:aws:s3:::dev-teamsync-documents", "arn:aws:s3:::dev-teamsync-documents/*"]
+  }]
+}</code></pre>
+<pre><code>aws $EP s3api put-bucket-policy --bucket dev-teamsync-documents --policy file://policy.json
+aws $EP s3api get-bucket-policy --bucket dev-teamsync-documents</code></pre>
+<div class="callout"><b class="t">ARN format in RGW</b>Users: <code>arn:aws:iam:::user/&lt;uid&gt;</code> (with tenants: <code>arn:aws:iam::&lt;tenant&gt;:user/&lt;uid&gt;</code>). Buckets: <code>arn:aws:s3:::&lt;bucket&gt;</code>.</div>
+<h3>Best practices</h3>
+<ul>
+<li><b>One RGW user per service per environment</b>; never share keys between services.</li>
+<li>Store keys in a <b>secret manager</b> / Kubernetes Secret; never in Git or code.</li>
+<li>Rotate keys regularly and immediately after exposure.</li>
+<li><b>TLS everywhere</b> in production; disable plain HTTP externally.</li>
+<li>Use quotas and rate limits to protect the cluster from a single noisy tenant.</li>
+<li>Use presigned URLs for browser access instead of exposing credentials.</li>
+</ul>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="rgw-ha" data-part="Part 4 — S3 / RGW (Focus)" data-title="RGW HA, Load Balancing, TLS, DNS">
+<h2><span class="num">4.9</span>High Availability, Load Balancing, TLS & DNS</h2>
+<h3>Deploy multiple gateways</h3>
+<pre><code>ceph orch apply rgw s3 --placement="2 ceph2 ceph3" --port=8080
+ceph orch ps --daemon-type rgw</code></pre>
+<h3>Service spec (YAML) — the production way</h3>
+<pre><code>service_type: rgw
+service_id: s3
+placement:
+  hosts: [ceph2, ceph3, ceph4]
+spec:
+  rgw_frontend_port: 8080
+  # rgw_frontend_ssl_certificate: |   # optional TLS directly on RGW
+  #   -----BEGIN CERTIFICATE----- ...</code></pre>
+<pre><code>ceph orch apply -i rgw.yaml</code></pre>
+<h3>Ingress (HAProxy + keepalived virtual IP)</h3>
+<pre><code>service_type: ingress
+service_id: rgw.s3
+placement:
+  hosts: [ceph2, ceph3]
+spec:
+  backend_service: rgw.s3
+  virtual_ip: 10.0.0.100/24
+  frontend_port: 443
+  monitor_port: 1967
+  ssl_cert: |
+    -----BEGIN CERTIFICATE-----
+    ...
+    -----END PRIVATE KEY-----</code></pre>
+<div class="callout warn"><b class="t">Cloud note</b>keepalived virtual IPs (VRRP/gratuitous ARP) usually don't work in public clouds. There, use the cloud's load balancer (e.g., AWS NLB/ALB) in front of the RGWs.</div>
+<h3>Path-style vs virtual-hosted-style</h3>
+<table>
+<tr><th>Style</th><th>URL</th><th>Requirement</th></tr>
+<tr><td>Path-style</td><td><code>https://s3.company.lan/bucket/key</code></td><td>Works out of the box — set <code>forcePathStyle(true)</code> in SDKs</td></tr>
+<tr><td>Virtual-hosted</td><td><code>https://bucket.s3.company.lan/key</code></td><td>Set <code>rgw_dns_name</code> + wildcard DNS <code>*.s3.company.lan</code> + wildcard TLS cert</td></tr>
+</table>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="rgw-clients" data-part="Part 4 — S3 / RGW (Focus)" data-title="Connecting Applications (Java, CLI, Python)">
+<h2><span class="num">4.10</span>Connecting Applications</h2>
+<p>Every client needs the same five things:</p>
+<table>
+<tr><th>Setting</th><th>Example</th></tr>
+<tr><td>Endpoint</td><td><code>http://localhost:8080</code> (lab via SSH tunnel) / <code>https://s3.company.lan</code> (production)</td></tr>
+<tr><td>Access key / Secret key</td><td>From <code>radosgw-admin user create/info</code></td></tr>
+<tr><td>Region</td><td>Any value, e.g. <code>us-east-1</code> (RGW ignores it; SDKs require one)</td></tr>
+<tr><td>Path-style</td><td><code>true</code></td></tr>
+<tr><td>Bucket</td><td><code>dev-teamsync-documents</code></td></tr>
+</table>
+<div class="tabs">
+<div class="tb"><button class="on">Java (AWS SDK v2)</button><button>Spring Boot config</button><button>Maven</button><button>AWS CLI</button><button>Python (boto3)</button><button>rclone</button></div>
+<div class="tp on"><pre><code>import software.amazon.awssdk.auth.credentials.*;
+import software.amazon.awssdk.core.checksums.RequestChecksumCalculation;
+import software.amazon.awssdk.core.checksums.ResponseChecksumValidation;
+import software.amazon.awssdk.core.sync.RequestBody;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.*;
+import java.net.URI;
+import java.nio.file.Paths;
+
+S3Client s3 = S3Client.builder()
+    .endpointOverride(URI.create(System.getenv("S3_ENDPOINT")))
+    .region(Region.US_EAST_1)
+    .credentialsProvider(StaticCredentialsProvider.create(
+        AwsBasicCredentials.create(System.getenv("S3_ACCESS_KEY"), System.getenv("S3_SECRET_KEY"))))
+    .forcePathStyle(true)
+    .requestChecksumCalculation(RequestChecksumCalculation.WHEN_REQUIRED)
+    .responseChecksumValidation(ResponseChecksumValidation.WHEN_REQUIRED)
+    .build();
+
+String bucket = "dev-teamsync-documents";
+s3.putObject(PutObjectRequest.builder().bucket(bucket).key("2026/11/invoice.pdf")
+        .contentType("application/pdf").build(),
+    RequestBody.fromFile(Paths.get("invoice.pdf")));
+
+s3.listObjectsV2(ListObjectsV2Request.builder().bucket(bucket).prefix("2026/").build())
+  .contents().forEach(o -> System.out.println(o.key() + " " + o.size()));
+
+// Presigned GET valid 10 minutes
+// S3Presigner presigner = S3Presigner.builder().endpointOverride(...).region(...)
+//   .credentialsProvider(...).serviceConfiguration(S3Configuration.builder()
+//   .pathStyleAccessEnabled(true).build()).build();</code></pre></div>
+<div class="tp"><pre><code># application.yml
+s3:
+  endpoint: ${S3_ENDPOINT:http://localhost:8080}
+  access-key: ${S3_ACCESS_KEY}
+  secret-key: ${S3_SECRET_KEY}
+  region: us-east-1
+  bucket: dev-teamsync-documents
+  path-style: true
+# Create the S3Client as a @Bean from these properties.
+# Switching between MinIO, Ceph RGW and AWS S3 becomes a config change only.</code></pre></div>
+<div class="tp"><pre><code>&lt;dependencyManagement&gt;
+  &lt;dependencies&gt;
+    &lt;dependency&gt;
+      &lt;groupId&gt;software.amazon.awssdk&lt;/groupId&gt;
+      &lt;artifactId&gt;bom&lt;/artifactId&gt;
+      &lt;version&gt;2.31.0&lt;/version&gt; &lt;!-- or latest 2.x --&gt;
+      &lt;type&gt;pom&lt;/type&gt;&lt;scope&gt;import&lt;/scope&gt;
+    &lt;/dependency&gt;
+  &lt;/dependencies&gt;
+&lt;/dependencyManagement&gt;
+&lt;dependencies&gt;
+  &lt;dependency&gt;
+    &lt;groupId&gt;software.amazon.awssdk&lt;/groupId&gt;
+    &lt;artifactId&gt;s3&lt;/artifactId&gt;
+  &lt;/dependency&gt;
+&lt;/dependencies&gt;</code></pre></div>
+<div class="tp"><pre><code>aws configure --profile ceph-lab        # region: us-east-1, output: json
+EP="--endpoint-url http://localhost:8080 --profile ceph-lab"
+aws $EP s3 mb s3://dev-teamsync-documents
+aws $EP s3 cp hello.txt s3://dev-teamsync-documents/test/hello.txt
+aws $EP s3 ls s3://dev-teamsync-documents --recursive
+aws $EP s3 cp s3://dev-teamsync-documents/test/hello.txt -
+aws $EP s3 presign s3://dev-teamsync-documents/test/hello.txt --expires-in 600</code></pre></div>
+<div class="tp"><pre><code>import boto3
+from botocore.client import Config
+s3 = boto3.client("s3",
+    endpoint_url="http://localhost:8080",
+    aws_access_key_id="ACCESS", aws_secret_access_key="SECRET",
+    region_name="us-east-1",
+    config=Config(s3={"addressing_style": "path"}))
+s3.upload_file("hello.txt", "dev-teamsync-documents", "test/hello.txt")
+print([o["Key"] for o in s3.list_objects_v2(Bucket="dev-teamsync-documents").get("Contents", [])])</code></pre></div>
+<div class="tp"><pre><code># ~/.config/rclone/rclone.conf
+[ceph]
+type = s3
+provider = Ceph
+endpoint = http://localhost:8080
+access_key_id = ACCESS
+secret_access_key = SECRET
+force_path_style = true
+
+rclone ls ceph:dev-teamsync-documents
+rclone sync ./local-folder ceph:dev-teamsync-documents/backup</code></pre></div>
+</div>
+<h3>Common client gotchas</h3>
+<table>
+<tr><th>Symptom</th><th>Cause</th><th>Fix</th></tr>
+<tr><td><code>SignatureDoesNotMatch</code> / <code>RequestTimeTooSkewed</code></td><td>Wrong secret, clock skew, proxy rewriting Host header</td><td>Check keys, sync clocks (NTP), preserve Host header in LB</td></tr>
+<tr><td>Unknown host <code>bucket.localhost</code></td><td>Virtual-hosted style used</td><td><code>forcePathStyle(true)</code></td></tr>
+<tr><td>Errors about checksums / <code>x-amz-checksum</code> with new SDKs</td><td>Newer SDK default integrity checksums</td><td><code>WHEN_REQUIRED</code> for request/response checksum settings</td></tr>
+<tr><td><code>AccessDenied</code></td><td>Not bucket owner, missing policy, suspended user</td><td>Check owner & policy, <code>radosgw-admin user info</code></td></tr>
+<tr><td><code>QuotaExceeded</code></td><td>User/bucket quota reached</td><td>Raise quota or clean up</td></tr>
+<tr><td>Connection refused</td><td>Tunnel closed / RGW down / wrong port</td><td><code>ceph orch ps --daemon-type rgw</code>, check LB/tunnel</td></tr>
+</table>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="rgw-k8s" data-part="Part 4 — S3 / RGW (Focus)" data-title="S3 on Kubernetes / OpenShift">
+<h2><span class="num">4.11</span>S3 on Kubernetes / OpenShift (Rook & ODF)</h2>
+<p><b>Rook</b> is a Kubernetes operator that deploys and manages Ceph inside a cluster. <b>OpenShift Data Foundation (ODF)</b> is Red Hat's supported packaging of Rook + Ceph (+ NooBaa Multicloud Object Gateway).</p>
+<h4>Rook: object store</h4>
+<pre><code>apiVersion: ceph.rook.io/v1
+kind: CephObjectStore
+metadata: { name: my-store, namespace: rook-ceph }
+spec:
+  metadataPool: { failureDomain: host, replicated: { size: 3 } }
+  dataPool:     { failureDomain: host, erasureCoded: { dataChunks: 4, codingChunks: 2 } }
+  gateway:      { port: 80, instances: 2 }</code></pre>
+<h4>Bucket provisioning with ObjectBucketClaim (OBC)</h4>
+<pre><code>apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata: { name: rook-ceph-bucket }
+provisioner: rook-ceph.ceph.rook.io/bucket
+parameters: { objectStoreName: my-store, objectStoreNamespace: rook-ceph }
+---
+apiVersion: objectbucket.io/v1alpha1
+kind: ObjectBucketClaim
+metadata: { name: teamsync-documents, namespace: teamsync-dev }
+spec:
+  generateBucketName: dev-teamsync-documents
+  storageClassName: rook-ceph-bucket</code></pre>
+<p>The OBC creates a bucket plus a <b>ConfigMap</b> (<code>BUCKET_HOST</code>, <code>BUCKET_NAME</code>, <code>BUCKET_PORT</code>) and a <b>Secret</b> (<code>AWS_ACCESS_KEY_ID</code>, <code>AWS_SECRET_ACCESS_KEY</code>) with the same name — mount them as env vars in your Java Deployment via <code>envFrom</code>.</p>
+<p>On <b>ODF</b> the storage class is typically <code>ocs-storagecluster-ceph-rgw</code> (RGW) or <code>openshift-storage.noobaa.io</code> (MCG).</p>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="rgw-compare" data-part="Part 4 — S3 / RGW (Focus)" data-title="Ceph RGW vs MinIO vs Scality & Migration">
+<h2><span class="num">4.12</span>Ceph RGW vs MinIO vs Scality — and Migrating</h2>
+<table>
+<tr><th></th><th>Ceph RGW</th><th>MinIO</th><th>Scality (RING/ARTESCA)</th></tr>
+<tr><td>Storage types</td><td>Object + block + file in one cluster</td><td>Object only</td><td>Object (+file for RING)</td></tr>
+<tr><td>S3 API</td><td>✅ broad</td><td>✅ broad</td><td>✅ broad</td></tr>
+<tr><td>Admin UI</td><td>✅ Ceph Dashboard</td><td>✅ Console</td><td>✅</td></tr>
+<tr><td>End-user S3 browser</td><td>❌ not built in (use Filestash, WinSCP, Cyberduck…)</td><td>✅ object browser</td><td>✅ S3 Browser</td></tr>
+<tr><td>Data protection</td><td>Replication / EC, CRUSH failure domains</td><td>EC (erasure sets)</td><td>Replication / EC</td></tr>
+<tr><td>Complexity</td><td>Higher (more knobs, more power)</td><td>Low</td><td>Medium</td></tr>
+<tr><td>Kubernetes</td><td>Rook / ODF</td><td>Operator</td><td>ARTESCA</td></tr>
+<tr><td>Admin CLI</td><td><code>radosgw-admin</code>, <code>ceph</code></td><td><code>mc admin</code></td><td>Vendor tools</td></tr>
+</table>
+<h3>Migrating applications from MinIO to Ceph RGW</h3>
+<ol>
+<li>Create one RGW user per application (same buckets/naming convention).</li>
+<li>Copy data: <code>rclone sync minio:bucket ceph:bucket --checksum</code> (repeat, then a final sync during cutover).</li>
+<li>Recreate bucket policies, versioning, lifecycle and CORS on the Ceph side.</li>
+<li>Change only <b>endpoint, access key and secret key</b> in the application config (path-style stays true).</li>
+<li>MinIO-specific admin APIs (<code>mc admin …</code>) and MinIO-specific notification configs must be replaced by Ceph equivalents.</li>
+</ol>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="rgw-browser" data-part="Part 4 — S3 / RGW (Focus)" data-title="UIs: Admin Dashboard vs S3 Browser">
+<h2><span class="num">4.13</span>User Interfaces: Admin Dashboard vs S3 Browsers</h2>
+<table>
+<tr><th>Audience</th><th>Tool</th><th>Sees</th></tr>
+<tr><td>Storage admins</td><td>Ceph Dashboard (<code>administrator</code>)</td><td>Everything</td></tr>
+<tr><td>S3 admins / DevOps</td><td>Dashboard with a <b>custom role, rgw scope only</b></td><td>All S3 users/buckets, no hosts/OSDs/pools</td></tr>
+<tr><td>Developers / app owners</td><td>S3 browser with <b>their own keys</b>: Filestash (web), WinSCP / Cyberduck / S3 Browser (desktop)</td><td>Only buckets they own or were granted</td></tr>
+<tr><td>Applications</td><td>SDK + keys</td><td>Only their buckets</td></tr>
+</table>
+<pre><code># custom S3-only dashboard role
+ceph dashboard ac-role-create s3-viewer
+ceph dashboard ac-role-add-scope-perms s3-viewer rgw read
+ceph dashboard ac-user-create --enabled s3admin1 -i /tmp/password.txt s3-viewer</code></pre>
+<h4>WinSCP settings for RGW</h4>
+<p>Protocol <b>Amazon S3</b> · Host <code>localhost</code> (or LB name) · Port <code>8080</code>/<code>443</code> · Access/secret key · Advanced → S3 → <b>URL style: Path</b>.</p>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="rgw-ops" data-part="Part 4 — S3 / RGW (Focus)" data-title="RGW Operations & Monitoring">
+<h2><span class="num">4.14</span>RGW Operations & Monitoring</h2>
+<pre><code>radosgw-admin bucket list [--uid=USER]
+radosgw-admin bucket stats --bucket=B
+radosgw-admin bucket check --bucket=B [--fix]
+radosgw-admin bucket link/unlink --bucket=B --uid=USER     # change owner
+radosgw-admin bucket rm --bucket=B --purge-objects
+radosgw-admin usage show --uid=USER --start-date=2026-11-01
+radosgw-admin lc list && radosgw-admin lc process
+radosgw-admin gc list && radosgw-admin gc process
+radosgw-admin metadata list user
+ceph orch ps --daemon-type rgw
+ceph orch daemon restart rgw.s3.ceph2.xxxxx
+ceph config set client.rgw debug_rgw 5     # temporary, then revert to default</code></pre>
+<h3>Key metrics to watch</h3>
+<ul>
+<li>RGW request rate, latency (GET/PUT), 4xx/5xx error rates.</li>
+<li>Pool usage of <code>buckets.data</code> and <code>buckets.index</code>; OSD fill %.</li>
+<li><code>LARGE_OMAP_OBJECTS</code> warnings (index shards), GC backlog, lifecycle progress.</li>
+<li>Multisite sync lag (<code>radosgw-admin sync status</code>).</li>
+</ul>
+<p>The dashboard's <b>Object → Overview/Gateways/Buckets/Users</b> pages and the bundled Grafana dashboards show these.</p>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="rgw-troubleshoot" data-part="Part 4 — S3 / RGW (Focus)" data-title="RGW Troubleshooting">
+<h2><span class="num">4.15</span>RGW Troubleshooting</h2>
+<table>
+<tr><th>Problem</th><th>Check</th><th>Typical fix</th></tr>
+<tr><td>S3 endpoint unreachable</td><td><code>ceph orch ps --daemon-type rgw</code>, <code>curl http://host:port</code></td><td>Restart daemon, check firewall/LB, check cluster health (RGW needs active PGs)</td></tr>
+<tr><td>403 SignatureDoesNotMatch</td><td>Keys, time, LB Host header</td><td>Correct keys; NTP; preserve Host</td></tr>
+<tr><td>403 AccessDenied</td><td>Owner, policy, suspended user</td><td>Fix policy / link bucket</td></tr>
+<tr><td>404 NoSuchBucket</td><td>Bucket name, tenant, path-style</td><td>Use path-style; correct tenant</td></tr>
+<tr><td>503 SlowDown / timeouts</td><td>Rate limits, overloaded RGW, slow OSDs</td><td>Add RGWs, check <code>ceph health detail</code> for slow ops</td></tr>
+<tr><td>Slow listings</td><td>Index shard size, index on HDD</td><td>Reshard, move index pool to SSD</td></tr>
+<tr><td>Space not freed after delete</td><td>GC backlog</td><td><code>radosgw-admin gc process</code>; check lifecycle</td></tr>
+<tr><td>Writes fail cluster-wide</td><td><code>ceph df</code>, OSD full</td><td>Add capacity, rebalance, delete data</td></tr>
+</table>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<!-- ======================= PART 5 ======================= -->
+<div class="part-title">Part 5 — Deploy & Operate<small>From zero to a running production-style cluster</small></div>
+
+<section class="doc" id="deploy-tools" data-part="Part 5 — Deploy & Operate" data-title="Deployment Tools">
+<h2><span class="num">5.1</span>Deployment Tools</h2>
+<table>
+<tr><th>Tool</th><th>Where</th><th>Status</th></tr>
+<tr><td><b>cephadm</b></td><td>Bare metal / VMs (containers via podman/docker)</td><td>✅ Official, recommended</td></tr>
+<tr><td><b>Rook</b></td><td>Kubernetes</td><td>✅ CNCF graduated</td></tr>
+<tr><td><b>ODF</b></td><td>OpenShift</td><td>✅ Red Hat supported</td></tr>
+<tr><td>MicroCeph</td><td>Snap-based, small/edge/labs</td><td>✅ Canonical</td></tr>
+<tr><td>ceph-ansible, ceph-deploy</td><td>Legacy</td><td>❌ deprecated</td></tr>
+</table>
+<h3>cephadm concepts</h3>
+<ul>
+<li><b>bootstrap</b> creates the first MON + MGR on one host.</li>
+<li>The <b>orchestrator</b> (<code>ceph orch</code>) then deploys daemons to other hosts over SSH as root using the cluster's SSH key (<code>/etc/ceph/ceph.pub</code>).</li>
+<li><b>Service specs</b> (YAML) declare desired state; cephadm reconciles continuously.</li>
+<li><b>Labels</b> (<code>_admin</code>, <code>mon</code>, <code>rgw</code>…) drive placement; <code>_admin</code> hosts receive <code>ceph.conf</code> + admin keyring.</li>
+<li><code>cephadm shell</code> = container with exactly matching CLI tools.</li>
+</ul>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="lab" data-part="Part 5 — Deploy & Operate" data-title="Hands-on: 3-Node Cluster with cephadm">
+<h2><span class="num">5.2</span>Hands-on: Build a 3-Node Production-Style Cluster</h2>
+<p>Reference lab: 3 Ubuntu 24.04 VMs in 3 availability zones (2 vCPU, 8 GB RAM, 20 GB OS disk + 1 empty 20 GB data disk each).</p>
+<div class="diagram"><div class="hosts">
+<div class="host"><h5>ceph1 · AZ-a · 172.31.6.44</h5><span class="d mon">MON</span><span class="d mgr">MGR active</span><span class="d osd">OSD</span><br><small>dashboard, _admin</small></div>
+<div class="host"><h5>ceph2 · AZ-b · 172.31.41.72</h5><span class="d mon">MON</span><span class="d mgr">MGR standby</span><span class="d osd">OSD</span><span class="d rgw">RGW :8080</span></div>
+<div class="host"><h5>ceph3 · AZ-c · 172.31.20.95</h5><span class="d mon">MON</span><span class="d osd">OSD</span><span class="d rgw">RGW :8080</span></div>
+</div></div>
+<details open><summary>Step 1 — Prepare every node</summary>
+<pre><code>sudo hostnamectl set-hostname ceph1        # ceph2 / ceph3
+sudo apt update && sudo apt install -y podman lvm2 chrony
+sudo tee -a /etc/hosts &lt;&lt;EOF
+172.31.6.44   ceph1
+172.31.41.72  ceph2
+172.31.20.95  ceph3
+EOF
+timedatectl | grep synchronized            # must be yes
+lsblk                                      # empty data disk visible (e.g. nvme1n1)</code></pre>
+<p>Firewall: allow all traffic between the nodes; SSH only from admin IPs.</p></details>
+<details><summary>Step 2 — Bootstrap on ceph1 (inside tmux)</summary>
+<pre><code>tmux new -s ceph
+sudo apt install -y cephadm
+sudo cephadm bootstrap --mon-ip 172.31.6.44
+# save dashboard URL/user/password printed at the end
+sudo cephadm shell                         # use this CLI (matches cluster version)
+ceph -s                                    # HEALTH_WARN: OSD count 0 &lt; 3 (expected)</code></pre></details>
+<details><summary>Step 3 — Fix public network if hosts are in different subnets</summary>
+<pre><code>ceph config set mon public_network 172.31.0.0/16
+ceph config get mon public_network</code></pre></details>
+<details><summary>Step 4 — Distribute the cephadm SSH key</summary>
+<pre><code># on ceph1
+sudo cat /etc/ceph/ceph.pub
+# on ceph2 and ceph3
+echo "ssh-ed25519 AAAA... ceph-&lt;fsid&gt;" | sudo tee -a /root/.ssh/authorized_keys</code></pre></details>
+<details><summary>Step 5 — Add hosts, MONs, MGRs, OSDs</summary>
+<pre><code>ceph orch host add ceph2 172.31.41.72
+ceph orch host add ceph3 172.31.20.95
+ceph orch apply mon --placement="ceph1,ceph2,ceph3"
+ceph orch apply mgr --placement="ceph1,ceph2"
+ceph orch device ls --refresh
+ceph orch apply osd --all-available-devices
+ceph -s && ceph osd tree                   # HEALTH_OK, 3 mons, 3 osds</code></pre></details>
+<details><summary>Step 6 — Enable S3</summary>
+<pre><code>ceph orch apply rgw s3 --placement="2 ceph2 ceph3" --port=8080
+ceph orch ps --daemon-type rgw
+curl http://ceph2:8080                     # XML ListAllMyBucketsResult
+radosgw-admin user create --uid=dev-teamsync-file-service --display-name="TeamSync DEV - File Service"</code></pre></details>
+<details><summary>Step 7 — Reach dashboard & S3 from a laptop (SSH tunnel)</summary>
+<pre><code>ssh -i key.pem -o ServerAliveInterval=30 -N -L 8443:localhost:8443 -L 8080:ceph2:8080 ubuntu@&lt;ceph1-public-ip&gt;
+# Dashboard: https://localhost:8443    S3 endpoint: http://localhost:8080</code></pre></details>
+<details><summary>Lessons learned (real gotchas)</summary>
+<ul>
+<li>Run long commands (bootstrap) inside <b>tmux</b> — an SSH drop would kill them.</li>
+<li>Distro <code>ceph-common</code> may be older than the container image → keyring parse errors. Use <code>cephadm shell</code>.</li>
+<li>Bootstrap infers <code>public_network</code> from the first host only — widen it for multi-subnet layouts.</li>
+<li>Cloud public IPs change on stop/start; Ceph uses private IPs so the cluster doesn't care.</li>
+<li>Office networks may have multiple egress IPs — allow all of them in the firewall.</li>
+<li>Rotate any key that was pasted into chat, tickets or logs.</li>
+</ul></details>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="day2" data-part="Part 5 — Deploy & Operate" data-title="Day-2 Operations">
+<h2><span class="num">5.3</span>Day-2 Operations</h2>
+<table>
+<tr><th>Task</th><th>Commands</th></tr>
+<tr><td>Health</td><td><code>ceph -s</code>, <code>ceph health detail</code>, <code>ceph df</code>, <code>ceph osd df tree</code></td></tr>
+<tr><td>Host maintenance</td><td><code>ceph orch host maintenance enter &lt;host&gt;</code> … <code>exit &lt;host&gt;</code> (or <code>ceph osd set noout</code>)</td></tr>
+<tr><td>Add a host</td><td>Prepare node, copy SSH key, <code>ceph orch host add</code> — OSDs auto-created if <code>--all-available-devices</code> is applied</td></tr>
+<tr><td>Replace a failed disk</td><td><code>ceph orch osd rm &lt;id&gt; --replace</code> → swap disk → OSD recreated with same ID</td></tr>
+<tr><td>Remove a host</td><td><code>ceph orch host drain &lt;host&gt;</code> → wait → <code>ceph orch host rm &lt;host&gt;</code></td></tr>
+<tr><td>Upgrade</td><td><code>ceph orch upgrade start --image quay.io/ceph/ceph:v19.2.x</code>, <code>ceph orch upgrade status</code> (rolling, one daemon at a time)</td></tr>
+<tr><td>Config</td><td><code>ceph config set &lt;who&gt; &lt;opt&gt; &lt;val&gt;</code>, <code>ceph config dump</code>, <code>ceph config show osd.0</code></td></tr>
+<tr><td>Logs</td><td><code>ceph log last 50</code>, <code>cephadm logs --name &lt;daemon&gt;</code>, <code>journalctl -u ceph-&lt;fsid&gt;@&lt;daemon&gt;</code></td></tr>
+<tr><td>Crashes</td><td><code>ceph crash ls</code>, <code>ceph crash info &lt;id&gt;</code>, <code>ceph crash archive-all</code></td></tr>
+<tr><td>Services</td><td><code>ceph orch ls</code>, <code>ceph orch ps</code>, <code>ceph orch daemon restart &lt;name&gt;</code></td></tr>
+</table>
+<h3>Useful flags</h3>
+<table>
+<tr><th>Flag</th><th>Effect</th></tr>
+<tr><td>noout</td><td>Don't mark down OSDs out (maintenance)</td></tr>
+<tr><td>norebalance / nobackfill / norecover</td><td>Pause data movement</td></tr>
+<tr><td>noscrub / nodeep-scrub</td><td>Pause scrubbing</td></tr>
+</table>
+<div class="callout warn"><b class="t">Always unset flags</b>Flags left on cause <code>HEALTH_WARN</code> and can stop healing. Check with <code>ceph osd dump | grep flags</code>.</div>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="monitoring" data-part="Part 5 — Deploy & Operate" data-title="Monitoring & Alerting">
+<h2><span class="num">5.4</span>Monitoring & Alerting</h2>
+<ul>
+<li>cephadm deploys <b>Prometheus, Grafana, Alertmanager, node-exporter, ceph-exporter</b> by default; the dashboard embeds Grafana panels.</li>
+<li>Prometheus ships with Ceph's default alert rules (OSD down, nearfull, PGs inactive, MON quorum, clock skew, slow ops…).</li>
+<li>Route alerts via Alertmanager (email, Slack, webhook) or scrape the MGR exporter from your company Prometheus.</li>
+</ul>
+<table>
+<tr><th>Must-alert</th><th>Why</th></tr>
+<tr><td>HEALTH_ERR</td><td>Data unavailable or at risk</td></tr>
+<tr><td>MON quorum lost / MON down</td><td>Cluster may freeze</td></tr>
+<tr><td>OSD down &gt; 5 min, OSD nearfull</td><td>Redundancy & capacity</td></tr>
+<tr><td>PGs inactive / incomplete</td><td>Blocked I/O</td></tr>
+<tr><td>Slow ops</td><td>Latency for clients (often a bad disk/network)</td></tr>
+<tr><td>RGW 5xx rate, latency</td><td>S3 user experience</td></tr>
+<tr><td>Disk SMART failures</td><td>Predict failures (<code>ceph device ls</code>)</td></tr>
+</table>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="troubleshooting" data-part="Part 5 — Deploy & Operate" data-title="Troubleshooting Health Warnings">
+<h2><span class="num">5.5</span>Troubleshooting Common Health Warnings</h2>
+<p>Always start with <code>ceph health detail</code> — it explains every warning.</p>
+<table>
+<tr><th>Warning</th><th>Meaning</th><th>Action</th></tr>
+<tr><td>OSD count 0 &lt; osd_pool_default_size 3</td><td>Not enough OSDs yet</td><td>Add OSDs</td></tr>
+<tr><td>1 osds down / 1 host down</td><td>Daemon or node offline</td><td>Check host, <code>ceph orch ps</code>, logs; replace disk</td></tr>
+<tr><td>Degraded data redundancy</td><td>Missing copies</td><td>Wait for recovery; fix down OSDs</td></tr>
+<tr><td>Reduced data availability: pgs inactive</td><td>Below min_size / too many failures</td><td>Bring OSDs/hosts back urgently</td></tr>
+<tr><td>clock skew detected on mon.X</td><td>Time not in sync</td><td>Fix chrony/NTP</td></tr>
+<tr><td>mons are allowing insecure global_id reclaim</td><td>Old client compatibility</td><td>Upgrade clients, then disable</td></tr>
+<tr><td>1 nearfull osd(s) / full</td><td>Capacity</td><td>Add capacity, rebalance, delete data</td></tr>
+<tr><td>too many / too few PGs</td><td>pg_num mismatch</td><td>Enable autoscaler / set target ratios</td></tr>
+<tr><td>Large omap objects</td><td>Huge bucket index shard</td><td>Reshard bucket</td></tr>
+<tr><td>slow ops / BLUESTORE_SLOW_OP_ALERT</td><td>Slow disk or network</td><td>Check <code>ceph osd perf</code>, SMART, network errors</td></tr>
+<tr><td>daemons have recently crashed</td><td>A daemon crashed</td><td><code>ceph crash ls</code>, investigate, archive</td></tr>
+<tr><td>noout flag(s) set</td><td>Maintenance flag left on</td><td><code>ceph osd unset noout</code></td></tr>
+<tr><td>CEPHADM_STRAY_HOST/DAEMON</td><td>Something not managed by cephadm</td><td>Adopt or remove</td></tr>
+</table>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="production" data-part="Part 5 — Deploy & Operate" data-title="Production Design & Sizing">
+<h2><span class="num">5.6</span>Production Design & Sizing</h2>
+<h3>Minimums vs recommended</h3>
+<table>
+<tr><th>Item</th><th>Minimum</th><th>Recommended</th></tr>
+<tr><td>Storage hosts</td><td>3</td><td>≥4 (replication) / ≥k+m+1 (EC) — room to heal</td></tr>
+<tr><td>MONs</td><td>3</td><td>3 (5 for large clusters), separate failure domains</td></tr>
+<tr><td>MGRs</td><td>2</td><td>2–3</td></tr>
+<tr><td>RGWs</td><td>2</td><td>2+ per site behind LB, scale with load</td></tr>
+<tr><td>Network</td><td>10 GbE</td><td>25 GbE+, redundant, separate cluster network for heavy write loads</td></tr>
+<tr><td>Disks</td><td>Same size per host</td><td>NVMe/SSD for index/meta/DB; HDD or QLC for bulk EC data</td></tr>
+</table>
+<h3>Rough per-daemon resources</h3>
+<table>
+<tr><th>Daemon</th><th>CPU</th><th>RAM</th></tr>
+<tr><td>OSD (HDD)</td><td>~1 core</td><td>~4–5 GB (osd_memory_target 4 GB)</td></tr>
+<tr><td>OSD (NVMe)</td><td>~2–4+ cores</td><td>~4–8 GB</td></tr>
+<tr><td>MON</td><td>2 cores</td><td>2–4 GB (+ SSD for DB)</td></tr>
+<tr><td>MGR</td><td>2 cores</td><td>2–4 GB</td></tr>
+<tr><td>RGW</td><td>2–4+ cores</td><td>2–4+ GB (more with many connections)</td></tr>
+<tr><td>OS</td><td>1–2 cores</td><td>4+ GB</td></tr>
+</table>
+<h3>S3 cluster design checklist</h3>
+<ul>
+<li>☐ Pre-create RGW pools: index/meta/log replicated on SSD; data EC (≥6–7 hosts) or replicated.</li>
+<li>☐ ≥2 RGW instances + load balancer + DNS name + TLS certificate.</li>
+<li>☐ One RGW user per service, quotas, bucket policies, key rotation process.</li>
+<li>☐ Versioning + lifecycle + Object Lock where data must be protected.</li>
+<li>☐ Monitoring and alerting wired to on-call.</li>
+<li>☐ Capacity plan with failure headroom (stay &lt;~75% normally).</li>
+<li>☐ DR plan: multisite to a second site or backups to another system.</li>
+<li>☐ Upgrade and disk-replacement runbooks tested.</li>
+</ul>
+<h3>Anti-patterns</h3>
+<ul>
+<li>❌ size=2/min_size=1 · ❌ failure domain osd · ❌ RAID under OSDs · ❌ mixing very different disk sizes on one host · ❌ running at &gt;85% full · ❌ one cluster stretched across distant regions · ❌ sharing the admin keyring/dashboard admin account.</li>
+</ul>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="performance" data-part="Part 5 — Deploy & Operate" data-title="Performance & Benchmarking">
+<h2><span class="num">5.7</span>Performance & Benchmarking</h2>
+<pre><code>rados bench -p testpool 30 write --no-cleanup     # raw RADOS throughput
+rados bench -p testpool 30 seq
+rados -p testpool cleanup
+rbd bench --io-type write pool/image --io-size 4K --io-pattern rand
+ceph osd perf                                      # per-OSD commit/apply latency
+ceph tell osd.* bench                              # quick disk test per OSD</code></pre>
+<p>S3 benchmarking tools: <b>warp</b> (MinIO's S3 benchmark, works against any S3), <b>hsbench</b>, <b>COSBench</b>, <b>s3-benchmark</b>. Benchmark with realistic object sizes and concurrency.</p>
+<h3>RGW tuning ideas</h3>
+<ul>
+<li>Index pool on NVMe; enough index shards.</li>
+<li>More RGW instances (and/or multiple per host) behind the LB.</li>
+<li>Large objects: multipart with parallel parts on the client side.</li>
+<li>EC data pool for capacity efficiency; replicated for small-object-heavy workloads.</li>
+</ul>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="dr" data-part="Part 5 — Deploy & Operate" data-title="Backup & Disaster Recovery">
+<h2><span class="num">5.8</span>Backup & Disaster Recovery</h2>
+<div class="callout danger"><b class="t">Replication is not a backup</b>Ceph's 3 copies protect against hardware failure — not against deletion, bugs, ransomware or site loss. A deleted object is deleted in all 3 copies.</div>
+<table>
+<tr><th>Protects against</th><th>Mechanism</th></tr>
+<tr><td>Accidental overwrite/delete (S3)</td><td>Versioning + lifecycle for old versions</td></tr>
+<tr><td>Ransomware / malicious delete</td><td>Object Lock (compliance mode), separate credentials</td></tr>
+<tr><td>Site loss</td><td>RGW multisite to another cluster; rbd-mirror; cephfs-mirror</td></tr>
+<tr><td>Logical corruption / long retention</td><td>Backups to an independent system (rclone/restic/Velero to another S3 or tape)</td></tr>
+<tr><td>Cluster config loss</td><td>Keep service specs (YAML), <code>ceph config dump</code>, keyrings in a vault</td></tr>
+</table>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<!-- ======================= PART 6 ======================= -->
+<div class="part-title">Part 6 — Reference<small>Glossary, commands, quiz, links</small></div>
+
+<section class="doc" id="glossary" data-part="Part 6 — Reference" data-title="Glossary">
+<h2><span class="num">6.1</span>Glossary</h2>
+<input id="glossFilter" placeholder="Filter glossary…">
+<table id="glossTable"><thead><tr><th>Term</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>Acting set</td><td>Ordered list of OSDs currently serving a PG; first = primary</td></tr>
+<tr><td>active+clean</td><td>Healthy PG state</td></tr>
+<tr><td>Backfill</td><td>Copying a whole PG to another OSD</td></tr>
+<tr><td>BlueStore</td><td>OSD backend writing directly to raw disks with RocksDB metadata</td></tr>
+<tr><td>Bucket (CRUSH)</td><td>Node in the CRUSH hierarchy (host, rack…)</td></tr>
+<tr><td>Bucket (S3)</td><td>Top-level container for S3 objects</td></tr>
+<tr><td>Bucket index</td><td>Omap entries listing a bucket's objects, in index shards</td></tr>
+<tr><td>Bucket policy</td><td>JSON rules granting S3 permissions</td></tr>
+<tr><td>cephadm</td><td>Official container-based deployment/management tool</td></tr>
+<tr><td>cephx</td><td>Ceph authentication protocol (keys + caps)</td></tr>
+<tr><td>CephFS</td><td>Ceph's POSIX distributed filesystem</td></tr>
+<tr><td>Caps</td><td>Capabilities (permissions) of a cephx identity</td></tr>
+<tr><td>Cluster network</td><td>Optional network for OSD replication/recovery</td></tr>
+<tr><td>CRUSH</td><td>Algorithm computing data placement from the cluster map</td></tr>
+<tr><td>Device class</td><td>hdd / ssd / nvme label on OSDs</td></tr>
+<tr><td>Epoch</td><td>Version number of a map</td></tr>
+<tr><td>Erasure coding (k+m)</td><td>k data + m parity chunks; tolerates m losses</td></tr>
+<tr><td>ETag</td><td>S3 object fingerprint (MD5 for single-part uploads)</td></tr>
+<tr><td>Failure domain</td><td>Level at which copies are separated (host, rack…)</td></tr>
+<tr><td>fsid</td><td>Unique cluster ID</td></tr>
+<tr><td>GC</td><td>RGW garbage collection of deleted object tails</td></tr>
+<tr><td>Ingress</td><td>cephadm HAProxy + keepalived service</td></tr>
+<tr><td>Keyring</td><td>File holding cephx keys</td></tr>
+<tr><td>librados</td><td>Native client library for RADOS</td></tr>
+<tr><td>Lifecycle</td><td>S3 rules to expire/transition objects</td></tr>
+<tr><td>MDS</td><td>Metadata server for CephFS</td></tr>
+<tr><td>MGR</td><td>Manager daemon: metrics, dashboard, orchestration</td></tr>
+<tr><td>min_size</td><td>Minimum copies needed to serve I/O</td></tr>
+<tr><td>MON</td><td>Monitor: holds maps, Paxos quorum</td></tr>
+<tr><td>msgr2</td><td>Ceph wire protocol v2 (port 3300), supports encryption</td></tr>
+<tr><td>Multipart upload</td><td>Uploading a large object in parts</td></tr>
+<tr><td>Multisite</td><td>RGW replication between zones/clusters</td></tr>
+<tr><td>noout</td><td>Flag preventing down OSDs from being marked out</td></tr>
+<tr><td>Object (RADOS)</td><td>Basic stored unit: name + data + xattrs + omap</td></tr>
+<tr><td>Object Lock</td><td>WORM retention for S3 objects</td></tr>
+<tr><td>OBC</td><td>ObjectBucketClaim — Kubernetes bucket request</td></tr>
+<tr><td>ODF</td><td>OpenShift Data Foundation (Rook + Ceph + NooBaa)</td></tr>
+<tr><td>omap</td><td>Key/value store attached to a RADOS object</td></tr>
+<tr><td>OSD</td><td>Object Storage Daemon — one per disk</td></tr>
+<tr><td>Paxos</td><td>Consensus algorithm used by MONs</td></tr>
+<tr><td>Path-style</td><td>S3 URLs of the form host/bucket/key</td></tr>
+<tr><td>Peering</td><td>OSDs of a PG agreeing on its state</td></tr>
+<tr><td>PG</td><td>Placement group — group of objects placed together</td></tr>
+<tr><td>pg_autoscaler</td><td>MGR module managing pg_num</td></tr>
+<tr><td>Placement target</td><td>RGW mapping of buckets to pools</td></tr>
+<tr><td>Pool</td><td>Logical partition with replication/EC rules</td></tr>
+<tr><td>Presigned URL</td><td>Time-limited signed URL for S3 access</td></tr>
+<tr><td>Primary OSD</td><td>OSD coordinating I/O for a PG</td></tr>
+<tr><td>Public network</td><td>Network for clients and MONs</td></tr>
+<tr><td>Quorum</td><td>Majority of MONs in agreement</td></tr>
+<tr><td>RADOS</td><td>Reliable Autonomic Distributed Object Store — Ceph's core</td></tr>
+<tr><td>radosgw-admin</td><td>CLI to manage RGW users, buckets, zones</td></tr>
+<tr><td>RBD</td><td>RADOS Block Device</td></tr>
+<tr><td>Realm / Zonegroup / Zone</td><td>RGW multisite hierarchy</td></tr>
+<tr><td>Recovery</td><td>Rebuilding missing object copies</td></tr>
+<tr><td>Resharding</td><td>Changing the number of bucket index shards</td></tr>
+<tr><td>RGW</td><td>RADOS Gateway — S3/Swift API server</td></tr>
+<tr><td>Rook</td><td>Kubernetes operator for Ceph</td></tr>
+<tr><td>Scrub / deep scrub</td><td>Consistency checks of replicas / checksums</td></tr>
+<tr><td>Service spec</td><td>YAML describing desired cephadm service state</td></tr>
+<tr><td>SigV4</td><td>AWS Signature Version 4 request signing</td></tr>
+<tr><td>size</td><td>Number of replicas in a pool</td></tr>
+<tr><td>SSE</td><td>Server-side encryption (SSE-C, SSE-KMS, SSE-S3)</td></tr>
+<tr><td>Storage class</td><td>RGW tier (e.g., STANDARD, COLD) mapped to a pool</td></tr>
+<tr><td>Stretch mode</td><td>Two-site cluster with tiebreaker MON</td></tr>
+<tr><td>STS</td><td>Security Token Service — temporary S3 credentials</td></tr>
+<tr><td>Tenant</td><td>RGW namespace isolating users/buckets</td></tr>
+<tr><td>up / down, in / out</td><td>OSD running state / data-placement membership</td></tr>
+<tr><td>Versioning</td><td>Keeping multiple versions of S3 objects</td></tr>
+</tbody></table>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="cheatsheet" data-part="Part 6 — Reference" data-title="Command Cheat Sheet">
+<h2><span class="num">6.2</span>Command Cheat Sheet</h2>
+<input id="cheatFilter" placeholder="Filter commands… (e.g. bucket, osd, orch)">
+<table id="cheatTable"><thead><tr><th>Command</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>sudo cephadm shell</code></td><td>Enter container with matching Ceph CLI</td></tr>
+<tr><td><code>ceph -s</code></td><td>Cluster status</td></tr>
+<tr><td><code>ceph health detail</code></td><td>Explain warnings</td></tr>
+<tr><td><code>ceph df</code> / <code>ceph osd df tree</code></td><td>Capacity per pool / per OSD</td></tr>
+<tr><td><code>ceph osd tree</code></td><td>CRUSH hierarchy and OSD states</td></tr>
+<tr><td><code>ceph osd pool ls detail</code></td><td>Pools and settings</td></tr>
+<tr><td><code>ceph osd pool autoscale-status</code></td><td>PG autoscaler view</td></tr>
+<tr><td><code>ceph osd map &lt;pool&gt; &lt;obj&gt;</code></td><td>Object → PG → OSDs</td></tr>
+<tr><td><code>ceph pg stat</code> / <code>ceph pg dump_stuck</code></td><td>PG summary / stuck PGs</td></tr>
+<tr><td><code>ceph osd set|unset noout</code></td><td>Maintenance flag</td></tr>
+<tr><td><code>ceph mon stat</code> / <code>ceph quorum_status</code></td><td>MON quorum</td></tr>
+<tr><td><code>ceph mgr stat</code></td><td>Active MGR</td></tr>
+<tr><td><code>ceph config set|get|dump</code></td><td>Central configuration</td></tr>
+<tr><td><code>ceph orch host ls|add|rm|drain</code></td><td>Host management</td></tr>
+<tr><td><code>ceph orch host maintenance enter|exit &lt;h&gt;</code></td><td>Maintenance mode</td></tr>
+<tr><td><code>ceph orch ls</code> / <code>ceph orch ps</code></td><td>Services / daemons</td></tr>
+<tr><td><code>ceph orch apply mon|mgr|osd|rgw …</code></td><td>Deploy services</td></tr>
+<tr><td><code>ceph orch apply -i spec.yaml</code></td><td>Apply a service spec</td></tr>
+<tr><td><code>ceph orch device ls --refresh</code></td><td>Disks and availability</td></tr>
+<tr><td><code>ceph orch device zap &lt;h&gt; &lt;dev&gt; --force</code></td><td>Wipe a disk (destructive)</td></tr>
+<tr><td><code>ceph orch osd rm &lt;id&gt; --replace</code></td><td>Replace an OSD</td></tr>
+<tr><td><code>ceph orch upgrade start --image …</code></td><td>Rolling upgrade</td></tr>
+<tr><td><code>ceph crash ls</code></td><td>Recent crashes</td></tr>
+<tr><td><code>ceph auth ls</code></td><td>cephx identities</td></tr>
+<tr><td><code>rbd create|ls|info|du|map|snap|clone</code></td><td>Block storage</td></tr>
+<tr><td><code>ceph fs volume create|ls</code></td><td>CephFS</td></tr>
+<tr><td><code>radosgw-admin user create|info|list|modify|rm</code></td><td>S3 users</td></tr>
+<tr><td><code>radosgw-admin key create|rm</code></td><td>Rotate S3 keys</td></tr>
+<tr><td><code>radosgw-admin quota set|enable</code></td><td>S3 quotas</td></tr>
+<tr><td><code>radosgw-admin bucket list|stats|check|rm</code></td><td>Buckets</td></tr>
+<tr><td><code>radosgw-admin bucket reshard</code> / <code>reshard list</code></td><td>Index sharding</td></tr>
+<tr><td><code>radosgw-admin gc list|process</code></td><td>Garbage collection</td></tr>
+<tr><td><code>radosgw-admin lc list|process</code></td><td>Lifecycle</td></tr>
+<tr><td><code>radosgw-admin sync status</code></td><td>Multisite sync</td></tr>
+<tr><td><code>radosgw-admin zone get</code> / <code>zonegroup get</code></td><td>RGW zone config</td></tr>
+<tr><td><code>aws --endpoint-url URL s3 ls|cp|mb|rb</code></td><td>S3 from CLI</td></tr>
+<tr><td><code>aws --endpoint-url URL s3 presign s3://b/k</code></td><td>Presigned URL</td></tr>
+<tr><td><code>rados bench -p &lt;pool&gt; 30 write</code></td><td>RADOS benchmark</td></tr>
+<tr><td><code>ceph dashboard ac-role-create|ac-user-create</code></td><td>Dashboard RBAC</td></tr>
+</tbody></table>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="quiz" data-part="Part 6 — Reference" data-title="Self-Test Quiz">
+<h2><span class="num">6.3</span>Self-Test Quiz</h2>
+<p>Click an answer. Score: <b id="quizScore">0 / 0</b></p>
+<div id="quizBox"></div>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+<section class="doc" id="references" data-part="Part 6 — Reference" data-title="Official References">
+<h2><span class="num">6.4</span>Official References</h2>
+<ul>
+<li>Docs home: <a href="https://docs.ceph.com/en/latest/" target="_blank">docs.ceph.com/en/latest</a></li>
+<li>Architecture: <a href="https://docs.ceph.com/en/latest/architecture/" target="_blank">/architecture/</a></li>
+<li>cephadm install: <a href="https://docs.ceph.com/en/latest/cephadm/install/" target="_blank">/cephadm/install/</a></li>
+<li>Pools / PGs / CRUSH: <a href="https://docs.ceph.com/en/latest/rados/operations/pools/" target="_blank">pools</a>, <a href="https://docs.ceph.com/en/latest/rados/operations/placement-groups/" target="_blank">placement groups</a>, <a href="https://docs.ceph.com/en/latest/rados/operations/crush-map/" target="_blank">CRUSH map</a></li>
+<li>Erasure code: <a href="https://docs.ceph.com/en/latest/rados/operations/erasure-code/" target="_blank">/erasure-code/</a></li>
+<li>Health checks: <a href="https://docs.ceph.com/en/latest/rados/operations/health-checks/" target="_blank">/health-checks/</a></li>
+<li>RGW (Object Gateway): <a href="https://docs.ceph.com/en/latest/radosgw/" target="_blank">/radosgw/</a></li>
+<li>S3 API compatibility: <a href="https://docs.ceph.com/en/latest/radosgw/s3/" target="_blank">/radosgw/s3/</a></li>
+<li>RGW multisite: <a href="https://docs.ceph.com/en/latest/radosgw/multisite/" target="_blank">/radosgw/multisite/</a></li>
+<li>RGW service (cephadm): <a href="https://docs.ceph.com/en/latest/cephadm/services/rgw/" target="_blank">/cephadm/services/rgw/</a></li>
+<li>Dashboard: <a href="https://docs.ceph.com/en/latest/mgr/dashboard/" target="_blank">/mgr/dashboard/</a></li>
+<li>Rook: <a href="https://rook.io/docs/rook/latest/" target="_blank">rook.io/docs</a></li>
+<li>AWS SDK for Java v2: <a href="https://docs.aws.amazon.com/sdk-for-java/latest/developer-guide/" target="_blank">developer guide</a></li>
+</ul>
+<div class="mark"><button data-mark>Mark as read</button></div>
+</section>
+
+</main>
+</div>
+
+<script>
+(function(){
+  const $ = s => document.querySelector(s), $$ = s => Array.from(document.querySelectorAll(s));
+  const sections = $$('section.doc');
+
+  /* ---------- theme ---------- */
+  const savedTheme = localStorage.getItem('cephguide-theme');
+  if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+  $('#themeBtn').onclick = () => {
+    const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = t; localStorage.setItem('cephguide-theme', t);
+  };
+
+  /* ---------- nav ---------- */
+  const nav = $('#side'); let lastPart = '';
+  sections.forEach(s => {
+    const part = s.dataset.part;
+    if (part !== lastPart) { const p = document.createElement('div'); p.className='part'; p.textContent = part; nav.appendChild(p); lastPart = part; }
+    const a = document.createElement('a'); a.href = '#' + s.id; a.textContent = s.dataset.title; a.dataset.id = s.id; nav.appendChild(a);
+  });
+  $('#menuBtn').onclick = () => nav.classList.toggle('open');
+  nav.addEventListener('click', e => { if (e.target.tagName === 'A') nav.classList.remove('open'); });
+  const navLinks = $$('#side a');
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(en => { if (en.isIntersecting) {
+      navLinks.forEach(l => l.classList.toggle('active', l.dataset.id === en.target.id));
+      const act = nav.querySelector('a.active'); if (act && window.innerWidth > 900) act.scrollIntoView({block:'nearest'});
+    }});
+  }, {rootMargin:'-20% 0px -70% 0px'});
+  sections.forEach(s => io.observe(s));
+
+  /* ---------- progress ---------- */
+  const KEY = 'cephguide-read';
+  let read = new Set(JSON.parse(localStorage.getItem(KEY) || '[]'));
+  function renderProgress(){
+    const pct = Math.round(read.size / sections.length * 100);
+    $('#progTxt').textContent = pct + '% read'; $('#progBar').style.width = pct + '%';
+    navLinks.forEach(l => l.classList.toggle('done', read.has(l.dataset.id)));
+    sections.forEach(s => { const b = s.querySelector('[data-mark]'); if (b){ const on = read.has(s.id); b.classList.toggle('on', on); b.textContent = on ? '✓ Read' : 'Mark as read'; }});
+  }
+  sections.forEach(s => { const b = s.querySelector('[data-mark]'); if (b) b.onclick = () => {
+    read.has(s.id) ? read.delete(s.id) : read.add(s.id); localStorage.setItem(KEY, JSON.stringify([...read])); renderProgress(); }; });
+  renderProgress();
+
+  /* ---------- copy buttons ---------- */
+  $$('pre').forEach(pre => { const b = document.createElement('button'); b.className='copy'; b.textContent='Copy';
+    b.onclick = () => { navigator.clipboard.writeText(pre.innerText.replace(/^Copy\n?/,'')).then(()=>{ b.textContent='Copied!'; setTimeout(()=>b.textContent='Copy',1200); }); };
+    pre.appendChild(b); });
+
+  /* ---------- tabs ---------- */
+  $$('.tabs').forEach(t => { const btns = t.querySelectorAll('.tb button'), panes = t.querySelectorAll('.tp');
+    btns.forEach((b,i) => b.onclick = () => { btns.forEach(x=>x.classList.remove('on')); panes.forEach(x=>x.classList.remove('on')); b.classList.add('on'); panes[i].classList.add('on'); }); });
+
+  /* ---------- search ---------- */
+  const search = $('#search'), results = $('#results');
+  const index = sections.map(s => ({id:s.id, title:s.dataset.title, part:s.dataset.part, text:s.innerText.replace(/\s+/g,' ')}));
+  function esc(t){ return t.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+  search.addEventListener('input', () => {
+    const q = search.value.trim().toLowerCase();
+    if (q.length < 2) { results.style.display='none'; return; }
+    const hits = [];
+    index.forEach(e => { const lt = e.text.toLowerCase(); const i = lt.indexOf(q); const inTitle = e.title.toLowerCase().includes(q);
+      if (i >= 0 || inTitle) { const start = Math.max(0, i - 50); const snip = i >= 0 ? (start>0?'…':'') + e.text.substr(start, 140) + '…' : e.part;
+        hits.push({e, snip, score:(inTitle?100:0) + (lt.split(q).length-1)}); } });
+    hits.sort((a,b)=>b.score-a.score);
+    results.innerHTML = hits.length ? hits.slice(0,15).map(h => `<a href="#${h.e.id}"><b>${esc(h.e.title)}</b><small>${esc(h.snip)}</small></a>`).join('') : '<a>No results</a>';
+    results.style.display='block';
+  });
+  results.addEventListener('click', () => { results.style.display='none'; search.value=''; });
+  document.addEventListener('click', e => { if (!e.target.closest('.search-wrap')) results.style.display='none'; });
+  document.addEventListener('keydown', e => { if (e.key === '/' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); search.focus(); }
+    if (e.key === 'Escape') { results.style.display='none'; search.blur(); } });
+
+  /* ---------- table filters ---------- */
+  function tableFilter(inp, tbl){ $(inp).addEventListener('input', e => { const q = e.target.value.toLowerCase();
+    $$(tbl + ' tbody tr').forEach(r => r.style.display = r.innerText.toLowerCase().includes(q) ? '' : 'none'); }); }
+  tableFilter('#glossFilter', '#glossTable'); tableFilter('#cheatFilter', '#cheatTable');
+
+  /* ---------- quorum ---------- */
+  window.calcQuorum = function(){
+    const n = Math.max(1, parseInt($('#qN').value)||1), maj = Math.floor(n/2)+1, tol = n - maj;
+    let v = n===1 ? '❌ Single MON: any failure stops the cluster (lab only).' : n%2===0 ? `⚠️ Even number: ${n} MONs tolerate the same failures as ${n-1}. Use an odd number.` : (tol>=1 ? '✅ Good production choice.' : '');
+    $('#qOut').textContent = `MONs: ${n}\nMajority needed: ${maj}\nFailures tolerated: ${tol}\n${v}`;
+  }; calcQuorum();
+
+  /* ---------- placement sim ---------- */
+  function fnv(str){ let h = 0x811c9dc5; for (let i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h >>> 0; }
+  window.simPlace = function(){
+    const name = $('#pName').value || 'obj', pool = parseInt($('#pPool').value)||1, pgn = parseInt($('#pPg').value);
+    const H = Math.max(1, parseInt($('#pHosts').value)||1), O = Math.max(1, parseInt($('#pOsds').value)||1), size = Math.max(1, parseInt($('#pSize').value)||1);
+    const pg = fnv(name) % pgn, pgid = pool + '.' + pg.toString(16);
+    let out = `object "${name}"\n  → hash → PG ${pgid}  (hash mod pg_num ${pgn})\n`;
+    if (size > H) { out += `\n❌ size=${size} but only ${H} host(s): CRUSH cannot place ${size} copies on different hosts.\n   PGs would be undersized. Add hosts or lower size.`; }
+    const hostScores = []; for (let h=0; h<H; h++) hostScores.push({h, s: fnv(pgid + '#host' + h)});
+    hostScores.sort((a,b)=>b.s-a.s);
+    const chosen = hostScores.slice(0, Math.min(size, H)).map(x => { let best=-1, bs=-1; for (let o=0;o<O;o++){ const id = x.h*O+o, s = fnv(pgid+'#osd'+id); if (s>bs){bs=s;best=id;} } return {host:x.h, osd:best}; });
+    out += `  → CRUSH(${pgid}) → acting set [${chosen.map(c=>'osd.'+c.osd).join(', ')}]  primary = osd.${chosen[0].osd}\n`;
+    out += `  → hosts used: ${chosen.map(c=>'host'+(c.host+1)).join(', ')}  (one copy per host ✅)`;
+    $('#pOut').textContent = out;
+    let g = ''; for (let h=0; h<H; h++){ g += `<div class="h"><b>host${h+1}</b>`; for (let o=0;o<O;o++){ const id=h*O+o; const idx = chosen.findIndex(c=>c.osd===id); g += `<span class="o ${idx===0?'p':idx>0?'r':''}">osd.${id}</span>`; } g += '</div>'; }
+    $('#pGrid').innerHTML = g + '<div style="font-size:12px;color:var(--muted);align-self:center">■ red = primary · ■ blue = replica</div>';
+  }; simPlace();
+
+  /* ---------- capacity ---------- */
+  window.calcCap = function(){
+    const H = parseInt($('#cH').value)||0, D = parseInt($('#cD').value)||0, S = parseFloat($('#cS').value)||0, F = (parseFloat($('#cF').value)||75)/100;
+    const raw = H*D*S, mode = $('#cM').value; let eff, tol, minH, recH, label;
+    if (mode === 'rep'){ const r = parseInt($('#cR').value)||3; eff = 1/r; tol = r-1; minH = r; recH = r+1; label = `Replication size ${r}`; }
+    else { const k = parseInt($('#cK').value)||4, m = parseInt($('#cMm').value)||2; eff = k/(k+m); tol = m; minH = k+m; recH = k+m+1; label = `EC ${k}+${m}`; }
+    const usable = raw*eff*F, afterLoss = H>1 ? (raw*(H-1)/H)*eff*F : 0;
+    let warn = ''; if (H < minH) warn += `\n❌ Needs at least ${minH} hosts with failure domain = host.`; else if (H < recH) warn += `\n⚠️ Works, but ${recH}+ hosts recommended so Ceph can heal after a host failure.`; else warn += `\n✅ Host count OK (≥${recH}).`;
+    $('#cOut').textContent = `${label}\nRaw capacity:            ${raw.toFixed(1)} TB\nEfficiency:              ${(eff*100).toFixed(0)}%\nUsable at ${Math.round(F*100)}% fill:     ${usable.toFixed(1)} TB\nUsable after losing 1 host: ${afterLoss.toFixed(1)} TB (data must fit here!)\nFailures tolerated:      ${tol} (in the failure domain)${warn}`;
+  }; calcCap();
+
+  /* ---------- failure sim ---------- */
+  const hosts = [{n:'ceph1',up:true,d:['mon','mgr','osd']},{n:'ceph2',up:true,d:['mon','mgr','osd','rgw']},{n:'ceph3',up:true,d:['mon','osd','rgw']}];
+  function renderFail(){
+    $('#failHosts').innerHTML = hosts.map((h,i)=>`<div class="host ${h.up?'':'down'}" style="cursor:pointer" data-i="${i}"><h5>${h.up?'🟢':'🔴'} ${h.n}</h5>${h.d.map(d=>`<span class="d ${d}">${d.toUpperCase()}</span>`).join('')}<br><small>${h.up?'click to power off':'click to power on'}</small></div>`).join('');
+    $$('#failHosts .host').forEach(el => el.onclick = () => { hosts[el.dataset.i].up = !hosts[el.dataset.i].up; renderFail(); });
+    const upN = hosts.filter(h=>h.up).length, quorum = upN >= 2, copies = upN;
+    let pg, health, s3;
+    if (!quorum) { health = '<span class="pill bad">CLUSTER FROZEN</span> MON quorum lost (only '+upN+'/3 MONs). No I/O, but no data lost.'; }
+    else if (copies === 3) { health = '<span class="pill ok">HEALTH_OK</span> 3/3 MONs in quorum.'; }
+    else { health = '<span class="pill warn">HEALTH_WARN</span> 1 host down, quorum 2/3 MONs still works.'; }
+    if (copies === 3) pg = 'PGs: active+clean (3 copies)';
+    else if (copies >= 2) pg = 'PGs: active+undersized+degraded (2 copies ≥ min_size 2) → reads & writes continue; Ceph re-syncs when the host returns (or after 10 min marks OSD out, but with only 3 hosts there is nowhere to rebuild the 3rd copy — a 4th host would allow full healing).';
+    else pg = 'PGs: inactive (copies < min_size 2) → I/O blocked to protect data.';
+    const mgrUp = hosts.some(h=>h.up && h.d.includes('mgr'));
+    const rgwUp = hosts.filter(h=>h.up && h.d.includes('rgw')).map(h=>h.n);
+    s3 = (quorum && copies>=2 && rgwUp.length) ? `S3: ✅ available via ${rgwUp.join(', ')}` : 'S3: ❌ unavailable';
+    $('#failOut').innerHTML = health + '\n' + pg + '\nMGR/dashboard: ' + (mgrUp ? '✅ running' : '❌ down (I/O unaffected)') + '\n' + s3;
+  } renderFail();
+
+  /* ---------- S3 PUT steps ---------- */
+  let putI = 0; const putSteps = $$('#w-put .s');
+  window.stepPut = function(d){ putI = Math.min(putSteps.length-1, Math.max(0, putI+d)); putSteps.forEach((s,i)=>s.classList.toggle('on', i===putI)); $('#putIdx').textContent = (putI+1)+' / '+putSteps.length; };
+
+  /* ---------- quiz ---------- */
+  const Q = [
+    ['What are the three storage interfaces Ceph provides?', ['RBD, CephFS, RGW','NFS, SMB, iSCSI','MON, MGR, OSD','S3, Swift, FTP'], 0, 'Block = RBD, File = CephFS, Object = RGW (S3/Swift).'],
+    ['Why does Ceph not need a central lookup server?', ['It stores a copy of all data on every node','Clients compute placement with CRUSH from the cluster map','MGR answers every lookup','It uses DNS'], 1, 'Every client runs CRUSH with the same map and gets the same answer.'],
+    ['You have 4 MONs and 2 fail. What happens?', ['Cluster continues normally','Quorum lost: cluster freezes, no data lost','Data is lost','The MGR takes over voting'], 1, '4 MONs need 3 for majority. 2 is not a majority.'],
+    ['A pool has size=3, min_size=2. Two of three OSDs of a PG fail. Can clients write?', ['Yes','No — 1 copy < min_size, I/O blocked','Only reads and writes to new objects','Yes, but slowly'], 1, 'Ceph blocks I/O until at least min_size copies are available.'],
+    ['How many OSDs does a server with 6 data disks run?', ['1','3','6','12'], 2, 'One OSD per disk.'],
+    ['Which RGW pool should be on SSD/NVMe for good S3 performance?', ['buckets.data','buckets.index','.rgw.root','control'], 1, 'Bucket listings and every PUT touch the index (omap).'],
+    ['Minimum hosts for EC 4+2 with failure domain host?', ['3','4','6','8'], 2, 'k+m = 6 hosts minimum; 7+ recommended.'],
+    ['Usable capacity of 30 TB raw with 3× replication (ignoring headroom)?', ['30 TB','20 TB','15 TB','10 TB'], 3, '30 / 3 = 10 TB.'],
+    ['Your Java S3 client fails resolving "mybucket.localhost". Fix?', ['Use HTTPS','forcePathStyle(true)','Change region','Disable checksums'], 1, 'Path-style puts the bucket in the URL path instead of the hostname.'],
+    ['Best way to give a developer access to only their bucket?', ['Dashboard read-only user','Share the admin keyring','Their own RGW user/keys + S3 browser','Open port 8443 to the internet'], 2, 'Dashboard roles are admin views; S3 keys are scoped by RGW.'],
+    ['An S3 secret key was pasted in a chat. What should you do?', ['Nothing','Delete the bucket','Create a new key, switch apps, remove the old key','Restart RGW'], 2, 'Key rotation with radosgw-admin key create / key rm.'],
+    ['Before rebooting a node for maintenance you should…', ['ceph osd set noout (or orch host maintenance enter)','ceph osd out all','Delete the pools','Stop all MONs'], 0, 'Prevents unnecessary rebalancing during a short outage.'],
+    ['Is 3× replication a backup?', ['Yes','No — deletes and corruption replicate too','Only with EC','Only for RBD'], 1, 'Use versioning, Object Lock, multisite or external backups.'],
+    ['Which command shows which PG and OSDs hold an object?', ['ceph df','ceph osd map <pool> <obj>','rbd info','radosgw-admin user info'], 1, 'Output: object → pg → up/acting set.'],
+    ['Which component serves the Ceph Dashboard?', ['Any OSD','The active MGR','RGW','MON leader'], 1, 'The dashboard is an MGR module; standbys redirect to the active one.']
+  ];
+  let score = 0, answered = 0;
+  $('#quizBox').innerHTML = Q.map((q,i)=>`<div class="q" data-q="${i}"><b>${i+1}. ${esc(q[0])}</b><div class="opts">${q[1].map((o,j)=>`<button data-j="${j}">${esc(o)}</button>`).join('')}</div><div class="exp">💡 ${esc(q[3])}</div></div>`).join('');
+  $$('#quizBox .q').forEach(qe => { const q = Q[qe.dataset.q]; let done = false;
+    qe.querySelectorAll('button').forEach(b => b.onclick = () => { if (done) return; done = true; answered++;
+      const j = +b.dataset.j; if (j === q[2]) { score++; b.classList.add('right'); } else { b.classList.add('wrong'); qe.querySelectorAll('button')[q[2]].classList.add('right'); }
+      qe.querySelector('.exp').style.display = 'block'; $('#quizScore').textContent = score + ' / ' + answered + (answered===Q.length ? '  🎉 done!' : ''); }); });
+})();
+</script>
+</body>
+</html>
