@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forward Service – Developer Guide</title>
+<style>
+:root{
+  --bg:#f7f8fa;--panel:#ffffff;--fg:#1d2330;--muted:#5b6477;--line:#d9dee7;--accent:#1f6feb;--accent-soft:#e7f0ff;
+  --ok:#1a7f37;--warn:#9a6700;--bad:#cf222e;--async:#8250df;--code:#f0f2f5;--note:#fff8c5;--note-line:#d4a72c;
+  --side:280px;
+}
+[data-theme=dark]{
+  --bg:#0f1115;--panel:#171a21;--fg:#e6e9ef;--muted:#9aa4b5;--line:#2b313c;--accent:#58a6ff;--accent-soft:#16243a;
+  --ok:#3fb950;--warn:#d29922;--bad:#f85149;--async:#bc8cff;--code:#1f242d;--note:#2d2a17;--note-line:#9e7c1c;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font:15px/1.6 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--fg)}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+code,pre,.mono{font-family:Consolas,"Cascadia Mono",Menlo,monospace;font-size:13px}
+code{background:var(--code);padding:1px 5px;border-radius:4px}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow:auto;position:relative;border:1px solid var(--line)}
+pre code{background:none;padding:0}
+/* layout */
+#side{position:fixed;top:0;left:0;bottom:0;width:var(--side);background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:5}
+#side header{padding:16px 16px 10px;border-bottom:1px solid var(--line)}
+#side header h1{font-size:17px;margin:0 0 2px}
+#side header .sub{color:var(--muted);font-size:12px}
+#search{width:100%;margin-top:10px;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
+#searchInfo{font-size:12px;color:var(--muted);min-height:18px;margin-top:4px}
+#nav{overflow:auto;padding:8px 0 20px;flex:1}
+#nav a{display:block;padding:4px 18px;color:var(--fg);font-size:13.5px;border-left:3px solid transparent}
+#nav a.sub{padding-left:32px;font-size:12.5px;color:var(--muted)}
+#nav a.active{border-left-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+#nav a.dim{opacity:.35}
+#side footer{padding:10px 16px;border-top:1px solid var(--line);display:flex;gap:8px}
+button{font:inherit;font-size:13px;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:6px;padding:5px 10px}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+main{margin-left:var(--side);padding:28px 44px 80px;max-width:1280px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:22px 28px;margin-bottom:22px}
+h2{margin:0 0 12px;font-size:22px;border-bottom:1px solid var(--line);padding-bottom:8px}
+h3{font-size:17px;margin:22px 0 8px}
+h4{font-size:15px;margin:16px 0 6px}
+p{margin:8px 0}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:var(--code);font-weight:600}
+.lead{font-size:16px}
+.muted{color:var(--muted)}
+.pill{display:inline-block;padding:0 8px;border-radius:10px;font-size:12px;font-weight:600;line-height:20px}
+.get{background:#ddf4ff;color:#0550ae}.post{background:#dafbe1;color:#116329}.kafka{background:#fbefff;color:#6e40c9}
+[data-theme=dark] .get{background:#0c2d6b;color:#a5d6ff}[data-theme=dark] .post{background:#033a16;color:#7ee787}[data-theme=dark] .kafka{background:#2e1a4a;color:#d2a8ff}
+.req{color:var(--bad);font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin:12px 0}
+.card{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg)}
+.card b{display:block;font-size:13px;color:var(--muted);font-weight:600}
+.card span{font-size:15px}
+.callout{border-left:4px solid var(--accent);background:var(--accent-soft);padding:10px 14px;border-radius:6px;margin:12px 0}
+.callout.warn{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)}
+.callout.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)}
+details{border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin:8px 0;background:var(--bg)}
+details>summary{cursor:pointer;font-weight:600;padding:4px 0}
+details[open]>summary{margin-bottom:6px}
+.copy{position:absolute;top:6px;right:6px;font-size:11px;padding:2px 8px;opacity:.75}
+mark{background:#ffd33d;color:#000;padding:0 1px;border-radius:2px}
+mark.cur{background:#ff8c00}
+/* glossary */
+.gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.gl div{border:1px solid var(--line);border-radius:8px;padding:9px 12px;background:var(--bg)}
+.gl b{color:var(--accent)}
+/* tabs */
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}
+.tabs button{display:flex;align-items:center;gap:6px}
+.panel{border:1px solid var(--line);border-radius:8px;padding:16px 18px;background:var(--bg)}
+.steps{counter-reset:s;list-style:none;padding:0;margin:8px 0}
+.steps li{counter-increment:s;position:relative;padding:4px 0 4px 34px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:5px;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;text-align:center;line-height:22px}
+.bg-tag{font-size:11px;padding:0 6px;border-radius:8px;background:color-mix(in srgb,var(--async) 18%,transparent);color:var(--async);font-weight:600;margin-left:4px}
+/* sequence diagrams */
+.seq{border:1px solid var(--line);border-radius:8px;background:var(--panel);margin:12px 0}
+.seq .bar{display:flex;gap:6px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.seq .bar .title{font-weight:600;margin-right:auto}
+.seq .cap{padding:8px 12px;border-top:1px solid var(--line);font-size:13.5px;min-height:38px;background:var(--bg)}
+.seq .wrap{overflow:auto}
+.seq svg text{font-family:"Segoe UI",system-ui,Arial,sans-serif}
+.seq g.st{cursor:pointer;transition:opacity .2s}
+.seq g.st.future{opacity:.12}
+.seq g.st.cur line,.seq g.st.cur path{stroke-width:2.6}
+.seq g.st.cur text{font-weight:700}
+.legend{font-size:12px;color:var(--muted);display:flex;gap:14px;flex-wrap:wrap;padding:6px 12px}
+.legend i{display:inline-block;width:26px;height:0;border-top:2px solid var(--fg);vertical-align:middle;margin-right:4px}
+.legend i.d{border-top-style:dashed}.legend i.a{border-top:2px dashed var(--async)}
+/* layer + box diagrams */
+.layers{display:flex;flex-direction:column;align-items:center;gap:0;margin:14px 0}
+.layer{width:min(760px,100%);border:2px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--bg);text-align:center}
+.layer h5{margin:0 0 4px;font-size:14px}
+.layer .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.layer .box{border:1px solid var(--line);border-radius:6px;padding:4px 10px;background:var(--panel);font-size:13px;cursor:help}
+.arrow{font-size:20px;color:var(--muted);line-height:26px}
+.l1{border-color:#0969da}.l2{border-color:#1a7f37}.l3{border-color:#8250df}.l4{border-color:#bf8700}
+/* explorer */
+.coll{display:grid;grid-template-columns:270px 1fr;gap:14px}
+.coll .list{border:1px solid var(--line);border-radius:8px;max-height:620px;overflow:auto;background:var(--bg)}
+.coll .list div{padding:6px 12px;cursor:pointer;border-bottom:1px solid var(--line);font-size:13.5px}
+.coll .list div:hover{background:var(--accent-soft)}
+.coll .list div.sel{background:var(--accent);color:#fff}
+.coll .list .db{font-size:11px;font-weight:700;color:var(--muted);background:var(--code);cursor:default}
+.tree ul{list-style:none;margin:0;padding-left:22px;border-left:1px dashed var(--line)}
+.tree>ul{padding-left:0;border:none}
+.tree li{margin:6px 0;position:relative}
+.tree .q{display:inline-block;border:1px solid var(--accent);border-radius:6px;padding:2px 8px;background:var(--accent-soft);font-weight:600;font-size:13.5px}
+.tree .a{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 8px;background:var(--bg);font-size:13.5px}
+.tree .y{color:var(--ok);font-weight:700;margin-right:4px}.tree .n{color:var(--bad);font-weight:700;margin-right:4px}
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:0;margin:12px 0}
+.flow .f{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);font-size:13px;max-width:200px}
+.flow .f b{display:block;font-size:12px;color:var(--accent)}
+.flow .to{align-self:center;padding:0 6px;color:var(--muted);font-size:18px}
+.timeline{border-left:3px solid var(--accent);margin:10px 0 10px 8px;padding-left:18px}
+.timeline div{position:relative;margin:10px 0}
+.timeline div::before{content:"";position:absolute;left:-26px;top:6px;width:13px;height:13px;border-radius:50%;background:var(--panel);border:3px solid var(--accent)}
+.info{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:6px;background:var(--bg);padding:10px 14px;margin:8px 0 12px;min-height:46px;font-size:14px}
+.info b{color:var(--accent)}
+.layer .box{transition:border-color .15s,background .15s}
+.layer .box:hover,.layer .box.on,.layer .box:focus{border-color:var(--accent);background:var(--accent-soft);outline:none;cursor:pointer}
+svg g.hot{cursor:pointer;outline:none}
+svg g.hot rect{transition:stroke-width .15s,fill .15s}
+svg g.hot:hover rect,svg g.hot.on rect,svg g.hot:focus rect{stroke-width:4;fill:var(--accent-soft)!important}
+#toTop{position:fixed;right:20px;bottom:20px;display:none;z-index:6}
+.kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:12px}
+@media (max-width:900px){#side{position:static;width:auto;height:auto}main{margin-left:0;padding:16px}.coll{grid-template-columns:1fr}}
+@media print{#side,#toTop,.seq .bar button,.copy{display:none}main{margin:0;max-width:none}section{break-inside:avoid-page}details{display:block}}
+</style>
+</head>
+<body>
+<aside id="side">
+  <header>
+    <h1>Forward Service</h1>
+    <div class="sub">Developer guide · e-Office · branch <code>refactor/forward-service</code></div>
+    <input id="search" type="search" placeholder="Search the guide…  (press / )" autocomplete="off">
+    <div id="searchInfo"></div>
+  </header>
+  <nav id="nav"></nav>
+  <footer>
+    <button id="themeBtn" title="Switch light / dark">◐ Theme</button>
+    <button id="expandBtn" title="Open / close all collapsible blocks">⇕ Expand all</button>
+  </footer>
+</aside>
+
+<main id="main">
+
+<!-- ============================================================ -->
+<section id="overview" data-title="1. Overview">
+<h2>1. What this service is</h2>
+<p class="lead"><b>forward-service</b> is the microservice of the e-Office system that <b>moves a file from its current holder to the next holder</b>. Every "Send", "Forward", "Send to section" or "Send as service letter" click in the UI ends up here.</p>
+<p>A <b>file</b> is a <i>part case</i>: a set of <b>notings</b> (minute sheets, written as DOCX and later signed as PDF) and <b>enclosures</b> (attachments). The service can also move a <b>service letter</b>.</p>
+<div class="cards">
+  <div class="card"><b>Internal send</b><span>To another role in the <i>same</i> department. Only database records change.</span></div>
+  <div class="card"><b>External send</b><span>To another department. Records change <i>and</i> every document is copied into the receiving department's MinIO bucket.</span></div>
+  <div class="card"><b>Routed to</b><span><strong>Roles</strong>, not people (e.g. <code>nhq.dit.pdit</code>).</span></div>
+  <div class="card"><b>Talks to</b><span>2 MongoDB databases, MinIO, Kafka, Consul. No HTTP calls to other services.</span></div>
+</div>
+<p>On every move the service updates up to ~15 MongoDB collections (inbox, outbox, part case, cabinet, events timeline, registers, yellow notes, recall entries …) and then publishes Kafka messages so that other services can send notifications, write the audit log and refresh the search index.</p>
+<div class="cards">
+  <div class="card"><b>Language</b><span>Java 8</span></div>
+  <div class="card"><b>Framework</b><span>Spring Boot 2.7.5, Spring Cloud 2021.0.4</span></div>
+  <div class="card"><b>Port / base path</b><span><code>9086</code> · <code>/forward_service/api</code></span></div>
+  <div class="card"><b>Packaging</b><span>Executable WAR (<code>forward_service-1.0.0.war</code>)</span></div>
+  <div class="card"><b>Endpoints</b><span>11 REST + 2 Kafka listeners</span></div>
+  <div class="card"><b>Version property</b><span><code>1.0.5</code></span></div>
+</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="glossary" data-title="2. Domain vocabulary">
+<h2>2. Domain vocabulary</h2>
+<p class="muted">The words used in the UI, in the code and in this guide. The class / collection names are given so you can find them in the code.</p>
+<div class="gl" id="glossaryGrid"></div>
+</section>
+
+<!-- ============================================================ -->
+<section id="context" data-title="3. System context">
+<h2>3. System context: who it talks to</h2>
+<p>Hover over or click a box to see what is exchanged.</p>
+<div style="overflow:auto">
+<svg id="ctxSvg" viewBox="0 0 980 470" style="min-width:860px;width:100%;max-height:520px"></svg>
+</div>
+<div class="info" id="ctxInfo"><span class="muted">Hover over or click a box in the diagram.</span></div>
+<table>
+<tr><th>System</th><th>Used for</th><th>How</th></tr>
+<tr><td>Web UI / gateway</td><td>Calls every endpoint</td><td>REST, identity in headers (<code>sessionId</code>, <code>roleName</code>, <code>Authorization</code> …)</td></tr>
+<tr><td>MongoDB <code>Eoffice_PA</code></td><td>Session check, inbox, part case, cabinet, events, registers, users, departments …</td><td>Spring Data repositories in package <code>repository</code></td></tr>
+<tr><td>MongoDB <code>Eoffice_PA_2</code></td><td>Outbox (sent items) and Kafka send status</td><td>Repositories in package <code>repository2</code></td></tr>
+<tr><td>MinIO (S3 API) + MinIO STS</td><td>Notings and enclosures; <b>one bucket per department</b></td><td>AWS SDK v1; login with the user's JWT (<code>AssumeRoleWithWebIdentity</code>)</td></tr>
+<tr><td>Kafka</td><td>Out: <code>notification</code>, <code>deleteNotification</code>, <code>audit</code>, <code>elasticCabinet</code>. In/out: <code>sendFile</code>, <code>sendFileInternal</code></td><td>Transactional producer (<code>transaction-id-prefix=forward-service</code>)</td></tr>
+<tr><td>Consul</td><td>Configuration import + service registration</td><td><code>spring.config.import=consul:…</code>, health check <code>/actuator/health</code></td></tr>
+<tr><td>Elastic APM, Fluentd</td><td>Traces and logs</td><td>APM agent attached at startup; Fluentd log appender (async)</td></tr>
+</table>
+<div class="callout">The service does <b>not</b> call other microservices over HTTP. It coordinates with them through <b>shared MongoDB collections</b> (the same database is used by the inbox, file, PA and other services) and <b>Kafka topics</b>. A schema change here can therefore break other services.</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="layout" data-title="4. Code layout and layers">
+<h2>4. Code layout and layers</h2>
+<h3>Layers</h3>
+<p class="muted">Hover over or click a box to see its responsibility.</p>
+<div class="layers">
+  <div class="layer l1"><h5>Inbound adapters</h5><div class="row">
+    <span class="box" tabindex="0" data-tip="Order HIGHEST_PRECEDENCE. Puts requestId, user and role into the logging context (MDC), sets the X-Request-Id response header, writes one access-log line with status and duration.">RequestCorrelationFilter</span>
+    <span class="box" tabindex="0" data-tip="For every path containing /forward_service/api: looks up Session_inventory by the sessionId header and rejects with 401 'Invalid session!!' if missing or inactive.">IncomingFilter</span>
+    <span class="box" tabindex="0" data-tip="HTTP binding only: copies all headers into ForwardRequestHeaders, calls ForwardService, maps ForwardResult to 200 or 400.">ForwardPCController</span>
+    <span class="box" tabindex="0" data-tip="Two @KafkaListener methods (topics sendFile and sendFileInternal). Sets the logging context and calls ForwardService.">SendFileKafkaListener</span></div></div>
+  <div class="arrow">▼</div>
+  <div class="layer l2"><h5>Application layer – <code>ForwardServiceImpl</code> (~800 lines)</h5><div class="row">
+    <span class="box" tabindex="0" data-tip="Works out WHO sends to WHOM: receiver department, coordinator role, sender user by role, return path.">resolve sender / receiver</span>
+    <span class="box" tabindex="0" data-tip="Validates headers (flagNumber, Authorization), saves the Remarks document when a comment is present.">validate + remarks</span>
+    <span class="box" tabindex="0" data-tip="sendUsingKafka=true → put the request on Kafka and answer at once; otherwise call RetrievalService directly.">direct or queued?</span>
+    <span class="box" tabindex="0" data-tip="Bulk internal send, sendToCoord (mailroom), admin upserts, get-transactions are implemented here directly.">small use cases</span></div></div>
+  <div class="arrow">▼</div>
+  <div class="layer l3"><h5>Domain engine – <code>RetrievalServiceImpl</code> (~1,700 lines)</h5><div class="row">
+    <span class="box" tabindex="0" data-tip="External send: copies documents to the receiver bucket and updates every record.">sendFiles</span>
+    <span class="box" tabindex="0" data-tip="Internal send: database work only.">sendFilesInternally</span>
+    <span class="box" tabindex="0" data-tip="Copies service-letter documents to the receiver's Dak folder.">sendAsServiceLetter</span>
+    <span class="box" tabindex="0" data-tip="Events timeline, mailroom registers, statistics, monitor, read receipt, recall.">helpers</span></div></div>
+  <div class="arrow">▼</div>
+  <div class="layer l4"><h5>Outbound adapters</h5><div class="row">
+    <span class="box" tabindex="0" data-tip="Spring Data repositories. Package repository → Eoffice_PA; package repository2 → Eoffice_PA_2.">Mongo repositories</span>
+    <span class="box" tabindex="0" data-tip="Per-token cache of S3 clients; STS login only on a cache miss.">AWSClientConfigService</span>
+    <span class="box" tabindex="0" data-tip="One shared STS client; AssumeRoleWithWebIdentity for 1 hour.">AWSConfigService</span>
+    <span class="box" tabindex="0" data-tip="KafkaTemplate (transactional) and EsearchProducer (topic elasticCabinet).">Kafka templates</span>
+    <span class="box" tabindex="0" data-tip="minioCopyExecutor (copies a request waits for) and forwardTaskExecutor (background work).">Thread pools</span></div></div>
+</div>
+<div class="info" id="layerInfo"><span class="muted">Hover over or click a box above.</span></div>
+<div class="callout">The split between <code>ForwardService</code> and <code>RetrievalService</code> is by <b>responsibility</b>: the first decides <i>who</i> sends to <i>whom</i>, the second does the actual <i>move</i>. Both use repositories directly. The models are plain Lombok classes without behaviour; the rules live in the service methods ("transaction script" style).</div>
+
+<h3>Packages</h3>
+<details open><summary>Source tree (<code>src/main/java</code>)</summary>
+<pre><code>com/eoffice/forward/
+├── ForwardServiceApplication.java   @SpringBootApplication entry point
+├── IncomingFilter.java              session check for /forward_service/api/**
+├── ElasticApmConfig.java            attaches the Elastic APM agent at startup
+├── MyConfig.java                    empty @ConfigurationProperties("for"); /getConfigData returns it
+├── config/
+│   ├── RequestCorrelationFilter     requestId / user / role → MDC, X-Request-Id, access log
+│   ├── MultipleConfig               two MongoTemplates (newdb1 = primary, newdb2)
+│   ├── NewDB1Config / NewDB2Config  repository → db1, repository2 → db2
+│   ├── AsyncConfig                  minioCopyExecutor + forwardTaskExecutor (MDC copied)
+│   ├── StartupWarmUp                warms Kafka, MinIO and Mongo after startup
+│   ├── MongoIndexInitializer        ensures the indexes used by the send queries
+│   ├── Config.java                  commented out (Mongo transaction manager)
+│   └── WebSecurityConfig.java       commented out
+├── controller/ForwardPCController   HTTP adapter, every endpoint documented in Javadoc
+├── listener/SendFileKafkaListener   Kafka adapter for queued sends
+├── service/                         interfaces: ForwardService, RetrievalService, MongoService, AWS*
+├── serviceImpl/
+│   ├── ForwardServiceImpl           use-case layer
+│   ├── RetrievalServiceImpl         the engine: MinIO copies + DB updates + events + Kafka
+│   └── EsearchProducer              publishes to elasticCabinet
+├── awsconfig/
+│   ├── AWSConfigService             STS login (one shared STS client)
+│   ├── AWSClientConfigService       per-token cache of S3 clients
+│   └── AWSS3ContentService          anonymous AmazonS3 bean (not used by the send path)
+├── models/        Mongo @Document classes (25)
+├── dto/           request / response / Kafka DTOs (ForwardRequestHeaders, RemarksDTO, FileDetails …)
+├── repository/    Spring Data repositories on Eoffice_PA
+├── repository2/   Spring Data repositories on Eoffice_PA_2
+├── exception/     CustomException, CustomExceptionHandler, ExceptionResponseObject
+└── util/StepTimer per-step timing written in one log line
+kafka/AuditMessage.java              audit payload (outside the com.eoffice package)</code></pre>
+</details>
+</section>
+
+<!-- ============================================================ -->
+<section id="startup" data-title="5. Startup lifecycle">
+<h2>5. Startup lifecycle</h2>
+<div class="timeline">
+  <div><b>Configuration.</b> <code>application.properties</code> plus <b>Consul</b> (<code>spring.config.import=consul:11.0.0.145:8800</code>). Consul values and Kubernetes environment variables override the hard-coded addresses.</div>
+  <div><b>Elastic APM</b> agent is attached (<code>ElasticApmConfig</code>, <code>elastic.apm.enabled=true</code>).</div>
+  <div><b>MongoDB.</b> <code>MultipleConfig</code> builds two <code>MongoTemplate</code>s; <code>NewDB1Config</code> / <code>NewDB2Config</code> bind the repository packages to them. <code>MongoService</code> ensures indexes on <code>departments.dept_name</code> and <code>user.dept_role</code>.</div>
+  <div><b>Tomcat</b> starts on port <code>9086</code>. The service registers in Consul with health check <code>http://&lt;ip&gt;:9086/actuator/health</code>.</div>
+  <div><b>ApplicationReadyEvent:</b> <code>MongoIndexInitializer</code> ensures the 15 send-path indexes (idempotent; a failure is only a warning). <code>StartupWarmUp</code> runs on a background thread <code>forward-warmup</code>: opens one Kafka transaction and loads topic metadata, makes one anonymous MinIO request, and runs one dummy query per repository. This exists because the first send after a restart used to take several minutes.</div>
+  <div><b>Kafka listeners</b> start consuming <code>sendFile</code> and <code>sendFileInternal</code>.</div>
+</div>
+<div class="callout warn">Measured in the logs of 2026-11-03: startup took about <b>160 s</b> (Spring context alone 49 s). A pod of this size normally starts in 20–40 s, which suggests the pod is short on CPU.</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="lifecycle" data-title="6. Life of a request">
+<h2>6. Life of a request</h2>
+<p>The same chain is used by every REST endpoint. Use <span class="kbd">Next ▶</span> to walk through it one message at a time, or click any arrow.</p>
+<div class="seqHost" data-seq="lifecycle"></div>
+<h3>What the filters do</h3>
+<table>
+<tr><th>Filter</th><th>Order</th><th>Behaviour</th></tr>
+<tr><td><code>RequestCorrelationFilter</code></td><td>first</td><td>Request id = <code>X-Request-Id</code> header, else <code>reqId</code> header, else a new UUID. Puts <code>requestId</code>, <code>user</code> (from <code>userName</code>) and <code>role</code> (from <code>roleName</code> or <code>fromroleName</code>) into the MDC, echoes <code>X-Request-Id</code> in the response, logs <code>POST /forward_service/api/... -&gt; 200 in 812 ms</code>.</td></tr>
+<tr><td><code>IncomingFilter</code></td><td>after</td><td>Only for URIs containing <code>/forward_service/api</code>: <code>Session_inventory.findById(sessionId)</code>; continues if found and <code>isActive</code>, otherwise <b>401</b> with body <code>Invalid session!!</code>. For any other path it does <b>not</b> continue the chain, so e.g. <code>/actuator/health</code> returns an empty 200.</td></tr>
+</table>
+</section>
+
+<!-- ============================================================ -->
+<section id="api" data-title="7. API explorer">
+<h2>7. API explorer</h2>
+<p>Pick an endpoint. Each one shows headers, body, the exact steps, a sequence diagram, what it writes and what it publishes. Required headers (declared with <code>@RequestHeader</code>) are marked <span class="req">required</span>: if one is missing, Spring answers 400 before any code runs.</p>
+<div class="tabs" id="apiTabs"></div>
+<div class="panel" id="apiPanel"></div>
+</section>
+
+<!-- ============================================================ -->
+<section id="external" data-title="8. External send in depth">
+<h2>8. External send in depth</h2>
+<p><code>RetrievalServiceImpl.sendFiles</code> is shared by <code>/sendFilesSection</code>, <code>/sendFilesServiceNumber</code> and the <code>sendFile</code> Kafka listener. This section explains each rule it applies.</p>
+
+<h3 id="ext-depts">8.1 Department rules</h3>
+<div class="tree"><ul>
+<li><span class="q">Is the receiver department a super directorate (<code>isSuperDir</code>)?</span>
+  <ul><li><span class="y">yes</span><span class="a">The real receiver role is the coordinator of its <code>cordDept</code> department.</span></li>
+      <li><span class="n">no</span><span class="a">Receiver role stays as resolved (coordinator of <code>group</code>, or the given role).</span></li></ul></li>
+<li><span class="q">Does the sender department have a <code>parentDir</code>?</span>
+  <ul><li><span class="y">yes</span><span class="a">The sub-department sends <i>on behalf of</i> its parent directorate: the parent's coordinator user becomes the acting sender (<code>resolveParentDirSender</code>).</span></li></ul></li>
+<li><span class="q">Do sender and receiver share the same <code>parentDir</code>?</span>
+  <ul><li><span class="y">yes</span><span class="a">"Send within section" – allowed even when the part case has <code>maxFlagNumber == 0</code>.</span></li>
+      <li><span class="n">no</span><span class="a">If <code>maxFlagNumber == 0</code> → <i>"Not allowed to send file Externally!"</i></span></li></ul></li>
+</ul></div>
+
+<h3 id="ext-load">8.2 Loading the file</h3>
+<div class="tree"><ul>
+<li><span class="q">Is the id an inbox item?</span>
+<ul><li><span class="y">yes</span><span class="a">Inbox <code>roleName</code> must equal the sender role (unless <code>isReturn</code>), else <i>"file not present in inbox"</i>. Load the part case.</span></li>
+<li><span class="n">no</span><span class="a">Look it up in <code>Cabinet</code> (else <i>"File X not found in inbox or cabinet!"</i>). A <code>Draft</code>/<code>Reopened</code> file may only be sent by its creator role (<i>"read access only!!"</i>). Every noting must be signed (<i>"Sign noting to send file externally!"</i>). A <b>new inbox item</b> is built for the receiver.</span></li></ul></li>
+</ul></div>
+<p>Then: the sender's non eyes-only <b>yellow notes</b> become visible to the receiver role, and a <b>CC file</b> (<code>File_inventory_CC</code>) is created for the receiver department if it does not exist.</p>
+
+<h3 id="ext-notings">8.3 Noting copy rules</h3>
+<p>MinIO buckets are versioned. The sign service uploads the signed PDF to the <b>same key</b> as the DOCX, so one noting is one key with several versions; the type of a version is read from its <code>Content-Type</code>. The receiver must get the DOCX version <i>first</i> and the PDF <i>last</i>, so that the PDF stays the latest version.</p>
+<p>All notings run <b>in parallel</b>; inside one noting the order is kept. First, all recall entries of the file are deleted (<code>NotingPrevVersionRecall</code>); new ones are written in one batch at the end.</p>
+<div class="tree"><ul>
+<li><span class="q">Cover-letter mode (<code>coverLetter=true</code>)?</span>
+<ul><li><span class="y">yes</span><span class="a">Only the noting whose <code>fileId == flagNumber</code> is moved, to <code>Dak/&lt;fileNumber&gt;/&lt;fileName&gt;</code>; the other notings are skipped.</span></li>
+<li><span class="n">no</span><span class="q">Is the source bucket different from the receiver (<i>cross bucket</i>)?</span>
+  <ul><li><span class="n">no</span><span class="a">No copy. Only the URL and flags change.</span></li>
+  <li><span class="y">yes</span><span class="a"><b>Step A (awaited):</b> <code>copyLastDocxVersion</code> – list versions; read the metadata of each version, newest first; if the latest is a PDF, copy the previous DOCX version. Never fails the send (errors are logged).</span>
+    <ul><li><span class="q">Unsigned noting with previous versions?</span>
+      <ul><li><span class="y">yes</span><span class="a"><b>Step B awaited:</b> copy the latest version after step A, before the response.</span></li>
+          <li><span class="n">no</span><span class="a"><b>Step B in the background</b> after step A (<code>copyInBackgroundAfter</code>). The response does not wait; a failure is only logged.</span></li></ul></li></ul></li></ul></li></ul></li>
+</ul></div>
+<p>For every noting the record is also changed:</p>
+<table>
+<tr><th>Field</th><th>New value</th></tr>
+<tr><td><code>fileUrl</code></td><td>Rewritten to the receiver bucket (see URL rules below)</td></tr>
+<tr><td><code>fileStatus</code></td><td><code>S</code> → <code>A</code> when the noting's <code>directorate</code> is not the receiver</td></tr>
+<tr><td><code>draft</code></td><td><code>true</code> unless <code>justCreated</code>, when the file leaves its current department</td></tr>
+<tr><td><code>signed</code></td><td><code>false</code> when copied to another bucket</td></tr>
+<tr><td><code>status</code></td><td><code>Internal</code> → <code>External</code> when the receiver is not the uploader</td></tr>
+<tr><td><code>prevVersionId</code></td><td>Saved into a recall entry, then cleared</td></tr>
+</table>
+<h4>URL rewrite (<code>receiverUrl</code>)</h4>
+<table>
+<tr><th>Case</th><th>From</th><th>To</th></tr>
+<tr><td>File goes back to its originating department</td><td><code>&lt;src&gt;/External-Files/…</code></td><td><code>&lt;receiver&gt;/Files/…</code></td></tr>
+<tr><td>Any other department</td><td><code>&lt;src&gt;/Files/…</code> or <code>&lt;src&gt;/External-Files/…</code></td><td><code>&lt;receiver&gt;/External-Files/…</code></td></tr>
+<tr><td>Service letter documents</td><td>any</td><td><code>&lt;receiver&gt;/Dak/&lt;fileNumber&gt;&lt;n&gt;/&lt;name&gt;</code></td></tr>
+</table>
+
+<h3 id="ext-encl">8.4 Enclosures and cover letters</h3>
+<ul>
+<li>Every cross-bucket enclosure is copied <b>in parallel on <code>minioCopyExecutor</code></b> and <b>awaited</b>; a failed copy fails the send. It becomes <code>signed=false</code>, <code>status=External</code>.</li>
+<li><b>Cover letter</b> (<code>coverLetter=true</code> and the inbox is not a PC cover note): the enclosure whose <code>fileId == flagNumber</code> becomes a <b>service letter</b>. The part case is saved at once, the service letter gets <code>from / to / toDept / roleName</code>, and the cover letter and every <code>coverLetterDocs</code> entry are copied to <code>Dak/&lt;fileNumber&gt;&lt;n&gt;/</code> where <code>n = countByToDept(receiver) + 1</code>. These copies run <b>in the background and are not awaited</b>. The inbox type becomes <code>Service Letter</code> and the cabinet goes to <code>Hold</code> (unless <code>Merged</code>).</li>
+</ul>
+
+<h3 id="ext-mail">8.5 Mailroom (inward / outward numbers)</h3>
+<p>When <code>isMailRoom=true</code> (default):</p>
+<div class="tree"><ul>
+<li><span class="q">Is <code>externalAddresse</code> set (letter to an outside addressee)?</span>
+<ul><li><span class="y">yes</span><span class="a">A <code>Mail_Room</code> entry is created for the sender's mailroom role (<code>status=In-Directorate</code>), the inbox item is closed.</span></li>
+<li><span class="n">no</span><span class="a">Utilization statistics +1 outward (sender) and +1 inward (receiver) for today. Register numbers: outward <code>O&lt;yy&gt;&lt;000001&gt;</code> from the sender's <code>Register.maxOutward</code>, inward <code>I&lt;yy&gt;&lt;000001&gt;</code> from the receiver's <code>maxInward</code>. The registers and two <code>outbox_mailroom</code> rows are saved <b>in the background</b>.</span></li></ul></li>
+</ul></div>
+<div class="callout warn">The register numbers are computed from values read earlier (read, +1 in Java, save later). Two sends to the same department at the same moment can get the same number. See <a href="#performance">Known issues</a>.</div>
+
+<h3 id="ext-records">8.6 Records written, in order</h3>
+<div class="flow">
+<div class="f"><b>Part case (in memory)</b>inDepartment = receiver, lists, route, enableAddNoting</div><div class="to">→</div>
+<div class="f"><b>comment</b>internal / external comment headers</div><div class="to">→</div>
+<div class="f"><b>Mailroom</b>statistics, registers*</div><div class="to">→</div>
+<div class="f"><b>Service letter / Cabinet</b>custodian += receiver, residingWith</div><div class="to">→</div>
+<div class="f"><b>Inbox</b>roleName = receiver, status 3, unread, inwardsId</div><div class="to">→</div>
+<div class="f"><b>Kafka</b>deleteNotification (in the request transaction)</div><div class="to">→</div>
+<div class="f"><b>Events</b>sent + received + department trail</div><div class="to">→</div>
+<div class="f"><b>Outbox</b>sender's sent item (+ Mail_Room)</div><div class="to">→</div>
+<div class="f"><b>Background</b>save part case, notification, audit, elasticCabinet, read receipt</div>
+</div>
+<p class="muted">* registers and <code>outbox_mailroom</code> are written in the background.</p>
+
+<h3 id="ext-events">8.7 Timeline events</h3>
+<p><code>recordExternalSendEvents</code> writes the timeline shown in the UI:</p>
+<ol>
+<li>Reads the sender department's latest event of this file; updates it into a <b>"sent"</b> event ("to X successfully!!") and appends the sender to the department trail.</li>
+<li>Writes a <b>"Received"</b> event ("from &lt;sender&gt;") for the receiver department.</li>
+<li><code>propagateDeptTrail</code>: for <b>every department in the trail</b>, reads its latest event of the file and adds the missing trail entries. Cost: 1 read + 1 write per visited department.</li>
+</ol>
+<p>Department names are stored without the <code>dir-</code> prefix (<code>stripDir</code>).</p>
+
+<h3 id="ext-timer">8.8 Step timing line</h3>
+<p>Every finished external send logs one line, which shows where the time went:</p>
+<pre><code>External send completed: inbox=… file=… to=… in 37613 ms [departments=12ms, minioClient=480ms, loadFile=35ms,
+  notingCopies(6)=36800ms, enclosureCopies(2)=210ms, partCase=4ms, mailroom=20ms, inboxSave=6ms,
+  deleteNotification=3ms, events=25ms, outbox=5ms]</code></pre>
+<p class="muted">Example values only. Copies slower than <code>forward.minio.slow-copy-ms</code> (2,000 ms) are logged as <code>WARN Slow MinIO copy …</code>.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="internal" data-title="9. Internal send in depth">
+<h2>9. Internal send in depth</h2>
+<p><code>RetrievalServiceImpl.sendFilesInternally</code>: same department, so <b>no MinIO work</b>.</p>
+<ol class="steps">
+<li><b>Lock.</b> <code>isProcessInternal.putIfAbsent(inboxId)</code>; if already present → <i>"File is in process!"</i>. Released in <code>finally</code>.</li>
+<li><b>Load</b> the inbox item and part case, or build a new inbox item from the cabinet (same Draft rule as external).</li>
+<li><b>Route lists</b> from the body (<code>completedList</code>, <code>pendingList</code>).</li>
+<li><b>Yellow notes</b> shared with the receiver role.</li>
+<li><b>Signatures reset</b>: if the receiver role differs from the sender, every noting of the part case and of the CC file gets <code>signed=false</code> – the new holder must sign again. CC file saved.</li>
+<li><b>Cabinet</b>: <code>Draft/Reopened</code> → <code>In-Progress</code>; <code>residingWith = displayRoleName</code>.</li>
+<li><b>Inbox</b> re-pointed: <code>roleName</code>, <code>from</code>, <code>status=3</code>, <code>originator</code>, <code>classification</code>; type <code>Service Letter</code> when <code>coverLetter</code>.</li>
+<li><b>Internal list</b>: every role in <code>remarks.internalList</code> without a department gets it from <code>roles</code> (one lookup per distinct role).</li>
+<li><b>Save</b> part case and inbox (on the request thread).</li>
+<li><b>Comments</b> saved; read receipt updated <span class="bg-tag">background</span></li>
+<li><b>Timeline event</b> appended to the department's latest event <span class="bg-tag">background</span></li>
+<li><b>Outbox</b> entry for the sender <span class="bg-tag">background</span></li>
+<li><b>Kafka</b>, one task in this order: <code>deleteNotification</code> → <code>notification</code> → <code>elasticCabinet</code> (with sender) → <code>audit</code> → <code>elasticCabinet</code> <span class="bg-tag">background</span></li>
+<li><b>Recall entries</b> of the file deleted; file added to <code>File_Monitor</code> if <code>monitor=true</code>.</li>
+</ol>
+<div class="callout">Response <b>200</b> <code>{status: OK, hasError: false, pcFileNumber}</code>. A failure is also answered <b>200</b>, with <code>{hasError: true, error}</code>: <code>hasError</code> is a Boolean here and the controller checks for the string <code>"true"</code>. The UI relies on this, so it must not be changed without the UI.</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="data" data-title="10. Data model (MongoDB)">
+<h2>10. Data model (MongoDB)</h2>
+<p>Two databases, chosen <b>by Java package</b>: repositories in <code>repository</code> use <code>Eoffice_PA</code> (<code>spring.data.mongodb.newdb1.uri</code>, primary); repositories in <code>repository2</code> use <code>Eoffice_PA_2</code> (<code>newdb2.uri</code>).</p>
+<p>Click a collection to see its fields, who writes and reads it, and its indexes.</p>
+<div class="coll">
+  <div class="list" id="collList"></div>
+  <div class="panel" id="collPanel"></div>
+</div>
+<h3>How the collections relate</h3>
+<div style="overflow:auto"><svg id="erSvg" viewBox="0 0 980 430" style="min-width:860px;width:100%"></svg></div>
+<ul>
+<li><b>References are string ids or business keys.</b> Events and recall entries are linked by <code>pcFileNumber</code>; most others by part case id or inbox id. The only real <code>@DBRef</code> is <code>user.dept_role → roles</code>.</li>
+<li><b>Document URLs are stored as <code>"&lt;bucket&gt;/&lt;path&gt;"</code>.</b> The bucket is the department name, so moving a document means rewriting the URL prefix.</li>
+<li><b>Shared schema.</b> Other e-Office services write the same collections.</li>
+</ul>
+</section>
+
+<!-- ============================================================ -->
+<section id="minio" data-title="11. MinIO">
+<h2>11. MinIO: where documents live and how they move</h2>
+<table>
+<tr><th>Topic</th><th>Detail</th></tr>
+<tr><td>Buckets</td><td>One per department; <b>bucket name = <code>deptName</code></b> (e.g. <code>dir-dit</code>). Created on first use with object lock and a read policy (<code>createBucketIfMissing</code>); known buckets are remembered in memory.</td></tr>
+<tr><td>Key layout</td><td><code>Files/…</code> own documents · <code>External-Files/…</code> received from another department · <code>Dak/&lt;fileNumber&gt;&lt;n&gt;/…</code> service letters</td></tr>
+<tr><td>Versions</td><td>DOCX and signed PDF share one key. "Latest is PDF" is detected from <code>Content-Type</code>.</td></tr>
+<tr><td>Copies</td><td>Server-side <code>copyObject</code>: no document bytes pass through this service.</td></tr>
+<tr><td>Endpoint</td><td><code>minio.rest-url</code> + <code>minio.rest-port</code> (default <code>http://11.0.0.145:9007</code>), region <code>us-east-1</code>, signer <code>AWSS3V4SignerType</code>.</td></tr>
+</table>
+<h3>Login and client cache</h3>
+<div class="flow">
+<div class="f"><b>1. Request</b>Bearer token (Keycloak JWT) from the <code>Authorization</code> header</div><div class="to">→</div>
+<div class="f"><b>2. Cache lookup</b>key = SHA-256 of the token</div><div class="to">→</div>
+<div class="f"><b>3. Miss: STS</b><code>AssumeRoleWithWebIdentity</code>, valid 1 h → temporary keys</div><div class="to">→</div>
+<div class="f"><b>4. Build S3 client</b>own HTTP pool; cached</div><div class="to">→</div>
+<div class="f"><b>5. Copies</b>MinIO applies the <i>user's</i> policy</div>
+</div>
+<table>
+<tr><th>Cache rule</th><th>Value</th></tr>
+<tr><td>Entry expires at the earliest of</td><td>15 min (<code>ttl-seconds=900</code>) · credential expiry − 2 min · the token's own <code>exp</code></td></tr>
+<tr><td>Size</td><td>max 2,000 clients per instance; above that, expired then soonest-to-expire entries are evicted down to 90%</td></tr>
+<tr><td>Shutdown</td><td>Retired clients are shut down after 300 s (<code>shutdown-grace-seconds</code>) so background copies can finish</td></tr>
+<tr><td>Consequence</td><td>A MinIO permission change can take up to 15 min to apply to a user with a cached client</td></tr>
+</table>
+</section>
+
+<!-- ============================================================ -->
+<section id="kafka" data-title="12. Kafka">
+<h2>12. Kafka: topics in and out</h2>
+<table>
+<tr><th>Topic</th><th>Direction</th><th>Payload</th><th>When</th></tr>
+<tr><td><code>sendFile</code></td><td>out and in (group <code>sendFile</code>)</td><td><code>SendFileKafkaDTO</code> – the whole request, including the token</td><td>External send with <code>sendUsingKafka=true</code></td></tr>
+<tr><td><code>sendFileInternal</code></td><td>out and in (group <code>sendFileInternal</code>)</td><td><code>SendFileKafkaInternalDTO</code></td><td>Internal send with <code>sendUsingKafka=true</code></td></tr>
+<tr><td><code>notification</code></td><td>out</td><td><code>{subject, fileNumber, roleName, type, inboxId, priority}</code></td><td>Every send</td></tr>
+<tr><td><code>deleteNotification</code></td><td>out</td><td><code>{inboxId}</code></td><td>Every send (removes the previous holder's notification)</td></tr>
+<tr><td><code>audit</code></td><td>out</td><td><code>kafka.AuditMessage</code> (action, actionType, fileId, inboxId, sessionId, message …)</td><td>Every send</td></tr>
+<tr><td><code>elasticCabinet</code></td><td>out</td><td><code>{"id","department","fDepartment"}</code> (string)</td><td>External (×1) and internal (×2) sends</td></tr>
+</table>
+<h3>Transactions</h3>
+<ul>
+<li>Because <code>spring.kafka.producer.transaction-id-prefix=forward-service</code> is set, Spring Boot creates a <b>Kafka transaction manager</b>, and <code>@Transactional</code> on the service methods means <b>a Kafka transaction</b>, not a MongoDB one.</li>
+<li>The external send publishes <code>deleteNotification</code> inside the request's transaction: if the request fails with an exception, that message is rolled back.</li>
+<li>Messages sent from background threads use <code>executeInTransaction</code>: <b>one short transaction per message</b>.</li>
+<li>Serializer <code>JsonSerializer</code>; consumer <code>JsonDeserializer</code> with <code>trusted.packages=*</code>.</li>
+<li><code>sendUsingKafka</code> defaults to <code>false</code> and is not in <code>application.properties</code>; whether it is on is decided in Consul.</li>
+</ul>
+<h3>Queued send status (<code>FileTransactions</code>)</h3>
+<p>For a queued send, the file number is added to the role's <code>inProgressFiles</code> before publishing. When the listener finishes, the file leaves <code>inProgressFiles</code>; on failure it is added to <code>errorFiles</code> with the reason. The UI polls <code>GET /get-transactions</code>.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="threads" data-title="13. Threads and concurrency">
+<h2>13. Threads and concurrency</h2>
+<table>
+<tr><th>Thread(s)</th><th>Size</th><th>What runs there</th></tr>
+<tr><td><code>http-nio-9086-exec-*</code></td><td>Tomcat default 200</td><td>The whole request, including waiting for the awaited copies</td></tr>
+<tr><td><code>minio-copy-*</code> (<code>minioCopyExecutor</code>)</td><td>64 threads, queue 256, <code>CallerRunsPolicy</code>, idle threads die after 60 s</td><td>Copies a request <b>waits for</b>. When the queue is full, the request thread runs the copy itself (back-pressure).</td></tr>
+<tr><td><code>forward-async-*</code> (<code>forwardTaskExecutor</code>)</td><td>core 32, max 64, queue 2,000, <code>CallerRunsPolicy</code></td><td>Fire-and-forget work: part case save after an external send, notifications, audit, outbox, events, registers, background copies</td></tr>
+<tr><td>Kafka listener threads</td><td>Spring Kafka default</td><td>Queued sends (same code path as HTTP)</td></tr>
+<tr><td><code>minio-client-cache</code></td><td>1</td><td>Evicts and shuts down cached S3 clients</td></tr>
+<tr><td><code>forward-warmup</code></td><td>1, once</td><td>Startup warm-up</td></tr>
+</table>
+<ul>
+<li>Both pools copy the logging context (MDC), so background log lines carry the request's <code>req=</code> id.</li>
+<li>Shutdown is graceful (<code>server.shutdown=graceful</code>, 60 s); the pools wait for queued tasks.</li>
+<li><b>Double-send protection</b>: two in-memory maps keyed by inbox id – <code>isProcessSection</code> (external) and <code>isProcessInternal</code> (internal). <code>rejectIfInProgress</code> answers a double click at once. These maps protect <b>one JVM only</b>.</li>
+</ul>
+</section>
+
+<!-- ============================================================ -->
+<section id="consistency" data-title="14. Transactions and consistency">
+<h2>14. Transactions and consistency</h2>
+<div class="callout bad"><b>MongoDB writes are not atomic.</b> The Mongo transaction manager is commented out (<code>config/Config.java</code>). One external send does 20–30 separate writes across two databases, plus MinIO copies that cannot be undone, plus Kafka messages in several separate transactions. If a step fails half-way, everything written before it stays.</div>
+<table>
+<tr><th>Step fails at…</th><th>MongoDB</th><th>MinIO</th><th>Kafka</th></tr>
+<tr><td>Before <code>sendFiles</code></td><td>Remark may already be saved</td><td>nothing</td><td>request transaction aborted</td></tr>
+<tr><td>During notings</td><td>Yellow notes, CC file, recall entries already changed</td><td>some copies done</td><td>aborted</td></tr>
+<tr><td>After the inbox save</td><td>Inbox points to the receiver; outbox / events may be missing</td><td>done</td><td><code>deleteNotification</code> aborted; background messages may still go out</td></tr>
+<tr><td>In the background part-case save</td><td>Inbox at receiver, part case still says sender</td><td>done</td><td>notification sent anyway</td></tr>
+</table>
+<p>The response tells the user "sent" after the request-path writes. Work marked <span class="bg-tag">background</span> in this guide happens after the response, and a failure there is only logged (<code>Background task failed (…)</code>).</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="errors" data-title="15. Error handling">
+<h2>15. Error handling</h2>
+<h3>Error body</h3>
+<pre><code>{
+  "error":       "File is in process!",
+  "message":     "…",
+  "statusCode":  500,
+  "httpStatus":  "INTERNAL_SERVER_ERROR",
+  "serviceName": "forward-service",
+  "time":        "2026-11-03T12:52:35.439+00:00",
+  "requestId":   "2abbe74d-aee7-4f30-a72b-305782564693"
+}</code></pre>
+<table>
+<tr><th>Exception</th><th>Status</th><th>Logged as</th></tr>
+<tr><td><code>CustomException</code></td><td>its own status (default 500)</td><td>5xx: ERROR with stack trace · 4xx: one-line WARN</td></tr>
+<tr><td><code>ResponseStatusException</code></td><td>its status (e.g. 404 "File Not present with Cabinet Entry")</td><td>WARN</td></tr>
+<tr><td>Anything else</td><td>500 "Unexpected error while processing the request"</td><td>ERROR</td></tr>
+</table>
+<h3>The contract per endpoint</h3>
+<ul>
+<li>The send endpoints wrap every failure as <b>500</b> (<code>ForwardServiceImpl.asServerError</code>), including validation errors raised as 400 (missing <code>flagNumber</code> / <code>Authorization</code>, invalid <code>flagNumber</code>, missing remark comment).</li>
+<li>A <b>real 400</b> is returned only for remark checks: part case missing, or file not in the <code>sendTo</code> department (<code>ForwardResult.badRequest</code>, body <code>{error}</code>). <code>/sendFilesServiceNumber</code> answers that second case with 500.</li>
+<li><code>RetrievalServiceImpl</code> returns a map instead of throwing. <code>hasError</code> is the <b>string</b> <code>"true"/"false"</code> in <code>sendFiles</code> and a <b>Boolean</b> in <code>sendFilesInternally</code>.</li>
+<li>Queued (Kafka) sends never throw; results go to <code>FileTransactions</code>.</li>
+<li><code>/sendAsServiceLetter</code> without a comment returns <b>200 with an empty body</b> and sends nothing.</li>
+</ul>
+<h3>Common error messages</h3>
+<table>
+<tr><th>Message</th><th>Meaning</th></tr>
+<tr><td>Invalid session!! (401)</td><td><code>sessionId</code> header missing, unknown, or session inactive</td></tr>
+<tr><td>File is in process!</td><td>The same inbox item is being sent right now (double click)</td></tr>
+<tr><td>Flag number of cover letter is missing!!</td><td><code>flagNumber</code> header missing on an external send</td></tr>
+<tr><td>role X not assigned to any user!!</td><td>No user in <code>user</code> holds that role</td></tr>
+<tr><td>file not present in inbox</td><td>The inbox item is no longer with the sender role</td></tr>
+<tr><td>Not allowed to send file Externally!</td><td><code>maxFlagNumber == 0</code> and not a within-section send</td></tr>
+<tr><td>Sign noting to send file externally!</td><td>A noting is still a draft (file sent from the cabinet)</td></tr>
+<tr><td>read access only!!</td><td>Draft / reopened file sent by someone other than its creator role</td></tr>
+<tr><td>Part case X not found!</td><td>Inbox points at a missing part case</td></tr>
+</table>
+</section>
+
+<!-- ============================================================ -->
+<section id="config" data-title="16. Configuration">
+<h2>16. Configuration reference</h2>
+<p>Values from <code>application.properties</code>. In Kubernetes and Consul the same keys are overridden. Type to filter: <input id="cfgFilter" type="search" placeholder="filter…" style="padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)"></p>
+<table id="cfgTable"><thead><tr><th>Property</th><th>Default</th><th>Meaning</th></tr></thead><tbody></tbody></table>
+</section>
+
+<!-- ============================================================ -->
+<section id="logging" data-title="17. Logging and debugging">
+<h2>17. Logging and debugging</h2>
+<ul>
+<li>Every log line carries <code>[req=&lt;requestId&gt; user=&lt;userName&gt; role=&lt;roleName&gt; file=&lt;fileNo&gt;]</code>, including lines from the thread pools and the Kafka listeners.</li>
+<li>Every response has the header <code>X-Request-Id</code>; error bodies have <code>requestId</code>. To trace one send: <code>grep "req=&lt;id&gt;"</code>.</li>
+<li>Access line per request: <code>POST /forward_service/api/sendFilesSection/… -&gt; 200 in 37759 ms</code>.</li>
+<li>Milestones at INFO: <code>External send started / completed</code>, <code>Internal send started / completed</code>, with the step-timing bracket.</li>
+<li><code>WARN Slow MinIO copy …</code> for copies over 2 s; <code>Background task failed (&lt;what&gt;)</code> for background failures.</li>
+<li>Per-noting and per-enclosure details at DEBUG: set <code>logging.level.com.eoffice.forward=DEBUG</code>.</li>
+<li>The Kafka listener logs only inbox, file number and role – never the DTO, because it contains the token.</li>
+<li>Logback configuration: <code>src/main/resources/logback-test.xml</code> (console + Fluentd through an <code>AsyncAppender</code>).</li>
+</ul>
+</section>
+
+<!-- ============================================================ -->
+<section id="performance" data-title="18. Known issues">
+<h2>18. Known issues (performance and consistency)</h2>
+<p>Full detail with code references: <code>docs/FORWARD_SERVICE_PERFORMANCE_ISSUES.md</code>.</p>
+<table>
+<tr><th>#</th><th>Issue</th><th>Evidence</th></tr>
+<tr><td>P1</td><td>Pod short on CPU (startup ~160 s): throttling and Serial GC pauses stall every endpoint</td><td>Likely</td></tr>
+<tr><td>P2</td><td>MinIO copy chain per noting (list versions + one metadata call per version + 1–2 copies); 37 s of a 37.6 s send</td><td>Proven</td></tr>
+<tr><td>P3</td><td>S3 client defaults: no path-style access, 50 s socket timeout, 3 retries</td><td>Possible</td></tr>
+<tr><td>P4</td><td>One S3 client and connection pool per user</td><td>Likely</td></tr>
+<tr><td>P5</td><td>Kafka transaction per request plus 4–5 more per send</td><td>Likely</td></tr>
+<tr><td>P6</td><td>Whole send runs on the request thread; throughput ≈ threads ÷ send time</td><td>Proven by design</td></tr>
+<tr><td>P7</td><td>~45 Mongo calls per external send, ~20 per internal; about half can be removed</td><td>Proven from code</td></tr>
+<tr><td>P8</td><td>Growing documents saved whole (part case, events trail, statistics)</td><td>Possible</td></tr>
+<tr><td>P9</td><td>Default Mongo connection pools (100, 2 min wait)</td><td>Possible</td></tr>
+<tr><td>C1</td><td>Register numbers and statistics are read-modify-write → duplicates under concurrency</td><td>From code</td></tr>
+<tr><td>C2</td><td>Double-send guard is in memory (one instance only)</td><td>From code</td></tr>
+<tr><td>C3</td><td>Some copies (signed PDF, cover letter, Dak) and the external part-case save finish after the response</td><td>From code</td></tr>
+</table>
+</section>
+
+<!-- ============================================================ -->
+<section id="build" data-title="19. Build and run">
+<h2>19. Build, run and test a call</h2>
+<h3>Build</h3>
+<pre><code>mvn clean install -DskipTests
+# → target/forward_service-1.0.0.war</code></pre>
+<p class="muted">Skip the tests: the only test is a <code>@SpringBootTest</code> that needs live Consul, MongoDB and Kafka.</p>
+<h3>Run locally</h3>
+<pre><code>java -jar target/forward_service-1.0.0.war ^
+  --spring.config.import=optional:consul: ^
+  --spring.cloud.consul.enabled=false ^
+  --spring.data.mongodb.newdb1.uri=mongodb://localhost:27017/Eoffice_PA ^
+  --spring.data.mongodb.newdb2.uri=mongodb://localhost:27017/Eoffice_PA_2 ^
+  --kafka_producer_bootstrap_servers=localhost:9092 ^
+  --minio.rest-url=http://localhost --minio.rest-port=9000 ^
+  --elastic.apm.enabled=false</code></pre>
+<div class="callout warn">Local Kafka with one broker: the transaction log needs replication factor 1 (<code>transaction.state.log.replication.factor=1</code>, <code>transaction.state.log.min.isr=1</code>). Otherwise every <code>@Transactional</code> call hangs for 60 s and then fails.</div>
+<h3>Internal send</h3>
+<pre><code>curl -X POST "http://localhost:9086/forward_service/api/sendFilesInternalServiceNumber/&lt;inboxId&gt;" \
+  -H "sessionId: &lt;active session id&gt;" -H "Authorization: Bearer &lt;jwt&gt;" \
+  -H "fileNo: &lt;file no&gt;" -H "monitor: false" -H "flagNumber: null" \
+  -H "group: &lt;dept&gt;" -H "roleName: &lt;from role&gt;" -H "toroleName: &lt;to role&gt;" \
+  -H "department: &lt;dept&gt;" -H "Content-Type: application/json" \
+  -d '{"pcId":"&lt;partCaseId&gt;","comment":"","internalList":[]}'</code></pre>
+<h3>Status of queued sends</h3>
+<pre><code>curl "http://localhost:9086/forward_service/api/get-transactions" -H "sessionId: &lt;id&gt;" -H "roleName: &lt;role&gt;"</code></pre>
+</section>
+
+<!-- ============================================================ -->
+<section id="where" data-title="20. Where to change what">
+<h2>20. Where to change what</h2>
+<table>
+<tr><th>I want to change…</th><th>Look in</th></tr>
+<tr><td>Headers or the HTTP contract of an endpoint</td><td><code>controller/ForwardPCController</code>, <code>dto/ForwardRequestHeaders</code></td></tr>
+<tr><td>Who the receiver is (coordinator, return path, sender user)</td><td><code>ForwardServiceImpl.sendFilesSection / sendFilesServiceNumber / sendFilesInternalServiceNumber</code></td></tr>
+<tr><td>Super directorate / parent directorate / within-section rules</td><td><code>RetrievalServiceImpl.sendFiles</code> (top), <code>resolveParentDirSender</code></td></tr>
+<tr><td>How notings and enclosures are copied</td><td><code>RetrievalServiceImpl.sendFiles</code> noting and enclosure loops, <code>copyLastDocxVersion</code>, <code>copyDocxVersionAsync</code>, <code>copyInBackgroundAfter</code>, <code>timedCopy</code></td></tr>
+<tr><td>Document URL rewriting</td><td><code>RetrievalServiceImpl.receiverUrl</code></td></tr>
+<tr><td>Inward / outward numbers, statistics</td><td><code>RetrievalServiceImpl</code> mailroom block, <code>incrementUtilization</code>, <code>saveMailroomRegistersAsync</code>; <code>ForwardServiceImpl.sendToCoord</code></td></tr>
+<tr><td>Timeline events</td><td><code>recordExternalSendEvents</code>, <code>propagateDeptTrail</code>, <code>recordInternalSendEvent</code></td></tr>
+<tr><td>Notification / audit / search messages</td><td><code>sendKafkaMessage</code>, <code>publishAudit</code>, <code>EsearchProducer</code></td></tr>
+<tr><td>MinIO login / client cache</td><td><code>awsconfig/AWSConfigService</code>, <code>awsconfig/AWSClientConfigService</code></td></tr>
+<tr><td>Thread pool sizes</td><td><code>config/AsyncConfig</code>, properties <code>forward.async.*</code>, <code>forward.minio.copy.*</code></td></tr>
+<tr><td>Indexes</td><td><code>config/MongoIndexInitializer</code></td></tr>
+<tr><td>Error body / status mapping</td><td><code>exception/CustomExceptionHandler</code>, <code>ForwardServiceImpl.asServerError</code></td></tr>
+<tr><td>Session check</td><td><code>IncomingFilter</code></td></tr>
+</table>
+</section>
+
+<p class="muted" style="text-align:center">forward-service developer guide · based on commit <code>7d70863</code></p>
+</main>
+
+<button id="toTop" title="Back to top">▲ Top</button>
+
+<script>
+(function(){
+"use strict";
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const NS="http://www.w3.org/2000/svg";
+function el(tag,attrs,parent,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;if(parent)parent.appendChild(e);return e;}
+
+/* ---------------- theme ---------------- */
+const root=document.documentElement;
+const saved=localStorage.getItem("fs-guide-theme");
+if(saved)root.dataset.theme=saved;else if(matchMedia("(prefers-color-scheme: dark)").matches)root.dataset.theme="dark";
+$("#themeBtn").onclick=()=>{root.dataset.theme=root.dataset.theme==="dark"?"light":"dark";localStorage.setItem("fs-guide-theme",root.dataset.theme);};
+
+/* ---------------- glossary ---------------- */
+const GLOSSARY=[
+["Part case","The file itself. Class PartCaseInventory, collection File_inventory. Holds notingList, enclosureList, deptList (departments it has visited), inDepartment (where it is now), route lists, maxFlagNumber."],
+["Noting","A minute sheet (FileDetails in notingList). Stored in MinIO; DOCX first, then the signed PDF uploaded to the same key as a new version."],
+["Enclosure","An attachment (FileDetails in enclosureList). One of them can be the cover letter, identified by flagNumber."],
+["Inbox item","InboxInventory, collection PA_inbox_inventory. 'This file is now with role X.' Forwarding mostly means re-pointing roleName."],
+["Outbox item","OutboxInventory, collection PA_Outbox_inventory in the second database. The sender's sent item, also a read receipt: fileStatus sent / seen / action."],
+["Cabinet","Registry entry of a file: status (Draft, In-Progress, Hold, Merged, Reopened), custodian, residingWith, department list. A file not yet in any inbox is addressed by its cabinet id."],
+["Department / directorate","DeptConfigS, collection departments. Its name is also its MinIO bucket name. Has a coordinator role (deptCoordRole), a mailroom role (deptMailRole), optional parentDir, isSuperDir and cordDept."],
+["User","DeptConfigT, collection user. A person with a @DBRef list of roles (field dept_role)."],
+["Role","Roles, collection roles. A position, e.g. nhq.dit.pdit. @Id = roleName. Files are routed to roles."],
+["Coordinator role","The role that receives a department's incoming external files (deptCoordRole)."],
+["Mailroom","Inward/outward registry (Mail_Room, outbox_mailroom, register). Numbers every external movement as I<yy><000001> / O<yy><000001>. On when isMailRoom=true."],
+["Service letter","ServiceLetterInventory. A formal letter with its own documents (coverLetterDocs), copied into the receiver's Dak/ folder."],
+["Personal application (PA)","PersonalApplicationInventory, collection PA_inventory. A file raised by an individual (leave etc.); inbox type 'PA'."],
+["Yellow notes","Sticky notes on a file. When the file moves, notes that are not eyes-only become visible to the receiving role."],
+["CC file","FileInventoryCC, collection File_inventory_CC. A department's own copy of the file state (noting list, sign flags)."],
+["Recall","NotingPrevVersionRecall. Previous version ids saved at send time, so the sender can 'undo sign'."],
+["Events","Collection Events. The timeline in the UI: departments and roles the file visited."],
+["Flag number","Number of a document inside a file. The flagNumber header names the cover-letter document; 'null' means none (0)."],
+["Within section","Sender and receiver departments share the same parentDir. Allowed even for files with maxFlagNumber 0."],
+["Super directorate","A department with isSuperDir=true. It receives through the coordinator of its cordDept department."],
+["Dak","Incoming correspondence. Service letter documents are stored under Dak/<fileNumber><n>/ in the receiver bucket."],
+["FileTransactions","Per-role status of Kafka-queued sends: inProgressFiles and errorFiles (second database)."]
+];
+$("#glossaryGrid").innerHTML=GLOSSARY.map(g=>`<div><b>${esc(g[0])}</b><br>${esc(g[1])}</div>`).join("");
+
+/* ---------------- sequence diagram renderer ---------------- */
+// step formats: [from,to,label,kind,detail]  kind: "" sync | "ret" reply | "async" background
+//               ["#note",text]  ["#sect",label]
+function renderSeq(host,spec){
+  const actors=spec.actors, idx={}; actors.forEach((a,i)=>idx[a[0]]=i);
+  const colW=spec.colW||150, left=20, top=58, rowH=36;
+  // extra room on the right so labels of self-calls on the last lifeline are not clipped
+  const W=left*2+actors.length*colW+170, H=top+spec.steps.length*rowH+30;
+  const cx=i=>left+colW*i+colW/2;
+  const box=document.createElement("div"); box.className="seq";
+  box.innerHTML=`<div class="bar"><span class="title">${esc(spec.title)}</span>
+    <button data-a="prev">◀ Prev</button><button data-a="next">Next ▶</button><button data-a="all">Show all</button><button data-a="reset">Reset</button></div>
+    <div class="wrap"></div>
+    <div class="legend"><span><i></i>call</span><span><i class="d"></i>reply</span><span><i class="a"></i>background (after the response)</span></div>
+    <div class="cap">Click <b>Next ▶</b> to walk through the flow, or click any arrow.</div>`;
+  host.appendChild(box);
+  const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,width:W,height:H},box.querySelector(".wrap"));
+  const defs=el("defs",{},svg);
+  [["ar","var(--fg)"],["ara","var(--async)"]].forEach(([id,c])=>{
+    const m=el("marker",{id:id+spec.id,viewBox:"0 0 10 10",refX:9,refY:5,markerWidth:8,markerHeight:8,orient:"auto-start-reverse"},defs);
+    el("path",{d:"M0,0 L10,5 L0,10 z",style:`fill:${c}`},m);});
+  actors.forEach((a,i)=>{
+    const g=el("g",{},svg); const x=cx(i);
+    el("rect",{x:x-colW/2+8,y:8,width:colW-16,height:34,rx:6,style:"fill:var(--accent-soft);stroke:var(--accent)"},g);
+    el("text",{x:x,y:30,"text-anchor":"middle","font-size":12.5,"font-weight":600,style:"fill:var(--fg)"},g,a[1]);
+    el("line",{x1:x,y1:42,x2:x,y2:H-10,style:"stroke:var(--line)","stroke-dasharray":"4 4"},svg);
+  });
+  const items=[];
+  spec.steps.forEach((s,i)=>{
+    const y=top+i*rowH+18; const g=el("g",{class:"st"},svg); g.dataset.i=i;
+    let caption;
+    if(s[0]==="#note"){
+      el("rect",{x:left+6,y:y-13,width:W-2*left-12,height:24,rx:4,style:"fill:var(--note);stroke:var(--note-line)"},g);
+      el("text",{x:W/2,y:y+4,"text-anchor":"middle","font-size":12,style:"fill:var(--fg)"},g,s[1]);
+      caption="Note: "+s[1];
+    }else if(s[0]==="#sect"){
+      el("line",{x1:left,y1:y,x2:W-left,y2:y,style:"stroke:var(--accent)","stroke-dasharray":"6 4"},g);
+      const t=el("text",{x:left+8,y:y-5,"font-size":12,"font-weight":700,style:"fill:var(--accent)"},g,s[1]);
+      caption=s[1];
+    }else{
+      const [f,t,label,kind,detail]=s; const a=idx[f], b=idx[t];
+      if(a===undefined||b===undefined){console.warn("unknown actor",s);return;}
+      const color=kind==="async"?"var(--async)":"var(--fg)";
+      const dash=kind==="ret"||kind==="async"?"5 4":"";
+      const marker=`url(#${kind==="async"?"ara":"ar"}${spec.id})`;
+      if(a===b){
+        const x=cx(a);
+        el("path",{d:`M${x},${y-8} h34 v16 h-32`,fill:"none",style:`stroke:${color}`,"stroke-dasharray":dash,"marker-end":marker},g);
+        el("text",{x:x+40,y:y+4,"font-size":12,style:`fill:${color}`},g,label);
+      }else{
+        const x1=cx(a),x2=cx(b);
+        el("line",{x1:x1,y1:y,x2:x2+(x2>x1?-2:2),y2:y,style:`stroke:${color}`,"stroke-width":1.5,"stroke-dasharray":dash,"marker-end":marker},g);
+        el("text",{x:(x1+x2)/2,y:y-6,"text-anchor":"middle","font-size":12,style:`fill:${color}`},g,label);
+      }
+      el("rect",{x:0,y:y-16,width:W,height:26,fill:"transparent"},g);
+      caption=`<b>${esc(actors[a][1])} → ${esc(actors[b][1])}:</b> ${esc(label)}`+(kind==="async"?' <span class="bg-tag">background</span>':"")+(detail?`<br><span class="muted">${esc(detail)}</span>`:"");
+      g.dataset.cap=caption; items.push(g); return;
+    }
+    g.dataset.cap=esc(caption); items.push(g);
+  });
+  let cur=-1; const cap=box.querySelector(".cap");
+  function show(n){cur=Math.max(-1,Math.min(items.length-1,n));
+    items.forEach((g,i)=>{g.classList.toggle("future",cur>=0&&i>cur);g.classList.toggle("cur",i===cur);});
+    cap.innerHTML=cur<0?"Click <b>Next ▶</b> to walk through the flow, or click any arrow.":`<span class="muted">Step ${cur+1}/${items.length}</span> · `+items[cur].dataset.cap;}
+  box.querySelector(".bar").addEventListener("click",e=>{const a=e.target.dataset.a;if(!a)return;
+    if(a==="next")show(cur+1);if(a==="prev")show(cur-1);if(a==="all"){cur=-1;items.forEach(g=>g.classList.remove("future","cur"));cap.innerHTML="All steps shown. Click any arrow for its detail.";}if(a==="reset")show(-1);});
+  items.forEach((g,i)=>g.addEventListener("click",()=>show(i)));
+}
+
+/* ---------------- diagrams data ---------------- */
+const A={UI:["UI","Web UI"],RCF:["RCF","CorrelationFilter"],IF:["IF","IncomingFilter"],C:["C","Controller"],FS:["FS","ForwardServiceImpl"],RS:["RS","RetrievalServiceImpl"],DB:["DB","MongoDB"],DB2:["DB2","Mongo PA_2"],S3:["S3","MinIO"],K:["K","Kafka"],BG:["BG","forward-async pool"],L:["L","Kafka listener"]};
+const pick=(...k)=>k.map(x=>A[x]);
+const SEQ={};
+SEQ.lifecycle={title:"Every REST request",actors:pick("UI","RCF","IF","DB","C","FS"),steps:[
+["UI","RCF","POST /forward_service/api/…","","Headers carry sessionId, userName, roleName, Authorization and the endpoint-specific values."],
+["RCF","RCF","requestId → MDC, X-Request-Id","","Request id from X-Request-Id, else reqId, else a new UUID."],
+["RCF","IF","chain.doFilter"],
+["IF","DB","Session_inventory.findById(sessionId)"],
+["DB","IF","session (isActive?)","ret"],
+["#sect","alt: missing or inactive"],
+["IF","UI","401 Invalid session!!","ret"],
+["#sect","else: valid session"],
+["IF","C","chain.doFilter"],
+["C","C","copy headers → ForwardRequestHeaders","","No parsing in the controller."],
+["C","FS","use case (e.g. sendFilesSection)","","@Transactional: a Kafka transaction starts here."],
+["FS","C","ForwardResult ok / badRequest, or CustomException","ret"],
+["C","UI","200 / 400 / 500 + X-Request-Id","ret"],
+["RCF","RCF","log 'POST … -> 200 in N ms'"]
+]};
+SEQ.sendFilesSection={title:"POST /sendFilesSection/{id} – external send to a coordinator",actors:pick("UI","FS","RS","DB","S3","DB2","K","BG"),colW:140,steps:[
+["UI","FS","sendFilesSection(inboxId, remarks, headers)","","After the filters. A Kafka transaction is open for the whole call."],
+["#sect","alt: sendUsingKafka = true"],
+["FS","DB2","FileTransactions: add fileNo to inProgressFiles"],
+["FS","K","publish sendFile (whole request + token)"],
+["FS","UI","200 {status: ok}","ret","The real work happens in the sendFile listener."],
+["#sect","else: direct path"],
+["FS","RS","isSendInProgress(inboxId)?","","Double click → 500 File is in process!"],
+["FS","DB","receiver dept (group), sender user by role, coordinator user"],
+["FS","DB","if comment: check part case, save Remarks","","400 if the file is not in the sendTo department."],
+["FS","RS","sendFiles(…)"],
+["RS","DB","sender dept; super-dir / parent-dir lookups"],
+["RS","S3","S3 client from cache (STS on a miss); ensure bucket"],
+["RS","DB","inbox (or cabinet), part case, yellow notes, CC file, cabinet"],
+["RS","DB","delete recall entries of the file"],
+["#note","notings in parallel · per noting: DOCX version, then latest version"],
+["RS","S3","listVersions + metadata per version + copies","","Awaited: DOCX version; latest version only for unsigned notings with history."],
+["RS","BG","latest-version copy of the other notings","async"],
+["RS","DB","save recall entries (one batch)"],
+["RS","S3","enclosure copies in parallel (awaited)"],
+["RS","DB","comments, statistics, registers (read), service letter / cabinet"],
+["RS","BG","save registers + outbox_mailroom","async"],
+["RS","DB","save inbox (now with the receiver role)"],
+["RS","BG","read receipt (outbox seen → action)","async"],
+["RS","K","deleteNotification (inside the request transaction)"],
+["RS","DB","events: sent + received + department trail"],
+["RS","DB2","save outbox entry (+ Mail_Room if externalAddresse)"],
+["RS","BG","save part case → notification → audit → elasticCabinet","async","The part case is saved after the response."],
+["RS","FS","{status, hasError:'false', pcFileNumber}","ret"],
+["FS","UI","200","ret","The Kafka transaction commits here."]
+]};
+SEQ.sendFilesServiceNumber={title:"POST /sendFilesServiceNumber/{id} – external send to a given role",actors:pick("UI","FS","DB","RS"),steps:[
+["UI","FS","sendFilesServiceNumber(inboxId, remarks, headers)"],
+["FS","FS","flagNumber required; 'null' → 0"],
+["FS","RS","isSendInProgress(inboxId)?"],
+["FS","DB","sender user by fromroleName; receiver dept by group"],
+["FS","DB","if comment: check part case, save Remarks","","Department mismatch → 500 here (400 elsewhere)."],
+["FS","RS","sendFiles(receiverDept, toroleName, …, monitor=false)","","Same engine as /sendFilesSection. isReturn is always false."],
+["RS","FS","{status, hasError, pcFileNumber}","ret"],
+["FS","UI","200 or 500","ret"]
+]};
+SEQ.sendAsServiceLetter={title:"POST /sendAsServiceLetter/{id} – forward a service letter",actors:pick("UI","FS","RS","DB","S3","DB2","K"),steps:[
+["UI","FS","sendAsServiceLetter(inboxId, remarks, headers)"],
+["FS","DB","sender user by fromroleName"],
+["#sect","alt: no comment in the body"],
+["FS","UI","200 with empty body (nothing sent)","ret"],
+["#sect","else"],
+["FS","DB","part case must exist and its department = sendTo; save Remarks"],
+["FS","RS","sendAsServiceLetter(…)"],
+["RS","S3","S3 client from cache; ensure bucket"],
+["RS","DB","inbox (must be with the sender role), part case, service letter"],
+["RS","DB","countByToDept(receiver) → n"],
+["RS","S3","copy every coverLetterDoc → Dak/<fileNumber><n>/ (parallel, awaited)"],
+["RS","DB","save part case (unchanged)"],
+["RS","DB2","save outbox entry; read receipt"],
+["RS","DB","personal application (for the notification subject)"],
+["RS","K","deleteNotification; notification"],
+["RS","DB","save inbox (deciderType 3) and service letter"],
+["RS","K","audit"],
+["RS","FS","{status, hasError:'false'}","ret"],
+["FS","UI","200","ret"]
+]};
+SEQ.sendFilesInternalServiceNumber={title:"POST /sendFilesInternalServiceNumber/{id} – internal send",actors:pick("UI","FS","RS","DB","DB2","K","BG"),steps:[
+["UI","FS","sendFilesInternalServiceNumber(…)"],
+["FS","DB","sender user by role (result not used later)"],
+["#sect","alt: sendUsingKafka = true"],
+["FS","DB2","FileTransactions: fileNo in progress"],
+["FS","K","publish sendFileInternal"],
+["FS","UI","200 {status: ok}","ret"],
+["#sect","else: direct path"],
+["FS","RS","isSendInProgress? then if comment: save Remarks"],
+["FS","RS","sendFilesInternally(…)"],
+["RS","DB","inbox (or cabinet), part case, yellow notes"],
+["RS","DB","CC file: reset signatures if the role changes; save"],
+["RS","DB","cabinet: In-Progress, residingWith; originator dept; PA; roles of internalList"],
+["RS","DB","save part case; save inbox (new role)"],
+["RS","DB","comments"],
+["RS","BG","read receipt; timeline event; outbox entry","async"],
+["RS","BG","deleteNotification → notification → elastic → audit → elastic","async","One task, one thread, each message in its own transaction."],
+["RS","DB","delete recall entries; File_Monitor if monitor=true"],
+["RS","FS","{status, hasError:false, pcFileNumber}","ret","On failure: {hasError:true, error} – still 200."],
+["FS","UI","200","ret"]
+]};
+SEQ.sendMultipleFilesInternally={title:"POST /sendMultipleFilesInternally?idArray=… – bulk internal",actors:pick("UI","FS","DB","DB2"),steps:[
+["UI","FS","idArray=a,b,c + headers"],
+["FS","DB","inboxes findAllById (1 query)"],
+["FS","DB","part cases findAllById (File items)"],
+["FS","DB","personal applications findAllById (PA items)"],
+["#note","per item: role = roleName header, status 3, unread, FileHistory 'Forwarded', outbox entry"],
+["FS","DB","save inboxes (one save per item)","","saveAll with existing documents = one write per document."],
+["FS","DB","insert FileHistory entries (one bulk insert)"],
+["FS","DB2","insert outbox entries (one bulk insert)"],
+["FS","UI","200 {status: OK}","ret","Writes run in finally: items before a failure stay forwarded."]
+]};
+SEQ.sendToCoord={title:"GET /sendToCoord/{mailRoomId} – mailroom hands a file to the coordinator",actors:pick("UI","FS","DB","DB2"),steps:[
+["UI","FS","sendToCoord(id, department, roleName)"],
+["FS","DB","Mail_Room findById; part case by corrDocId"],
+["FS","FS","notings / enclosures 'MailRoom' → 'External'; refresh counters"],
+["FS","DB","save part case"],
+["FS","DB","register (dept, year): maxInward + 1; save → I<yy><6 digits>"],
+["FS","DB2","outbox by mailRoom.outboxId"],
+["FS","DB","inbox by outbox.inboxId; dept coordinator; save inbox"],
+["FS","DB","insert outbox_mailroom (inward); delete Mail_Room entry"],
+["FS","UI","200 'File Sent successfully!'","ret"]
+]};
+SEQ.kafkaSendFile={title:"Kafka listener sendFile – queued external send",actors:pick("K","L","FS","RS","DB2"),steps:[
+["K","L","SendFileKafkaDTO"],
+["L","L","MDC: requestId (reqId or new), file"],
+["L","FS","processSendFileMessage"],
+["FS","FS","same lookups and remark checks as the HTTP path"],
+["FS","RS","sendFiles(…)"],
+["RS","FS","result map","ret"],
+["FS","DB2","FileTransactions: remove from inProgressFiles; add to errorFiles on failure","","Saves the copy of the document that travelled in the message."],
+["#note","never throws: every failure is recorded in errorFiles"]
+]};
+SEQ.kafkaSendFileInternal={title:"Kafka listener sendFileInternal – queued internal send",actors:pick("K","L","FS","RS","DB2"),steps:[
+["K","L","SendFileKafkaInternalDTO"],
+["L","FS","processSendFileInternalMessage"],
+["FS","FS","flagNumber parse; sender user; remark"],
+["FS","RS","sendFilesInternally(…)"],
+["RS","FS","result map (hasError Boolean)","ret"],
+["FS","DB2","FileTransactions: outcome recorded"]
+]};
+
+/* ---------------- API explorer ---------------- */
+const H=(n,r,d)=>[n,r,d];
+const API=[
+{id:"sendFilesSection",m:"POST",p:"/sendFilesSection/{id}",short:"External → coordinator",
+ purpose:"Send a file to another department. The receiver is that department's coordinator role. Documents are copied into the receiver's MinIO bucket.",
+ path:"id = inbox id, or cabinet id for a file that is not in any inbox yet",
+ body:"RemarksDTO (optional): by, displayBy, comment, department, pcId, externalList, internalList, withinSectionList, pendingList, completedList",
+ headers:[H("sessionId",1,"session check"),H("userName",1,"acting user (audit)"),H("department",1,"sender department"),H("roleName",1,"sender role"),H("clientAddress",1,"client IP"),H("fileNo",1,"file number (Kafka status key)"),H("monitor",1,"true → add to sender's monitored files"),H("Authorization",0,"Bearer token – used for MinIO; required in practice"),H("group",0,"receiver department"),H("flagNumber",0,"cover-letter document; required in practice"),H("sendTo",0,"department the file must be in for a remark"),H("coverLetter",0,"true → send as service letter"),H("isReturn",0,"true → back to the sender of the service letter"),H("externalAddresse",0,"outside addressee → via the sender's mailroom"),H("sendAsDraft",0,""),H("displayDeptName / displayRoleName",0,"names shown to the receiver"),H("fromDisplayRolename",0,"sender name for comments"),H("internalComment / externalComment",0,"comments saved on the file"),H("reqId",0,"request id for the logs")],
+ steps:["If sendUsingKafka=true: mark fileNo in progress, publish to sendFile, answer {status:ok}.","Reject a double click (in-memory lock).","Receiver department by group (or the sender's own if externalAddresse). Receiver role = coordinator; isReturn → original service-letter sender.","flagNumber must be present.","Save the remark if there is a comment (file must be in sendTo).","RetrievalService.sendFiles – see section 8."],
+ writes:"Remarks, PA_inbox_inventory, File_inventory (background), Cabinet, File_inventory_CC, YellowNotes, NotingPrevVersionRecall, comment, utilization_statistics, register, outbox_mailroom, ServiceLetter_inventory, Events, PA_Outbox_inventory, Mail_Room, File_Monitor",
+ kafka:"deleteNotification (request transaction); notification, audit, elasticCabinet (background)",
+ resp:"200 {status, hasError:'false', pcFileNumber} · 400 {error} on remark checks · 500 error body",seq:"sendFilesSection"},
+{id:"sendFilesServiceNumber",m:"POST",p:"/sendFilesServiceNumber/{id}",short:"External → given role",
+ purpose:"Send a file to a specific role of another department instead of its coordinator. Same engine as /sendFilesSection.",
+ path:"id = inbox id",body:"RemarksDTO (optional)",
+ headers:[H("userName",1,"acting user"),H("clientAddress",1,""),H("sessionId",1,""),H("Authorization",0,"Bearer token"),H("group",0,"receiver department"),H("toroleName",0,"receiver role"),H("fromroleName",0,"sender role"),H("department",0,"sender department"),H("flagNumber",0,"required; 'null' → 0"),H("sendTo",0,""),H("coverLetter / sendAsDraft / externalAddresse",0,""),H("displayDeptName / displayRoleName / fromDisplayRolename",0,""),H("internalComment / externalComment / reqId",0,"")],
+ steps:["Reject a double click.","Sender user by fromroleName; receiver department by group.","Save the remark if present (a department mismatch is answered with 500 here).","RetrievalService.sendFiles with isReturn=false and monitor=false."],
+ writes:"Same as /sendFilesSection",kafka:"Same as /sendFilesSection",resp:"200 {status, hasError:'false', pcFileNumber} · 500",seq:"sendFilesServiceNumber"},
+{id:"sendAsServiceLetter",m:"POST",p:"/sendAsServiceLetter/{id}",short:"Service letter",
+ purpose:"Forward a service letter (cover letter and its documents) to another department's role. Documents go to the receiver bucket's Dak/ folder.",
+ path:"id = inbox id of the service letter",body:"RemarksDTO with a non-empty comment (without one nothing happens)",
+ headers:[H("sessionId",1,""),H("Authorization",0,"Bearer token"),H("flagNumber",0,"'null' → 0"),H("group",0,"receiver department"),H("userName",0,"receiving user"),H("roleName",0,"receiver role"),H("fromroleName",0,"sender role"),H("serviceLetterId",0,"letter to send"),H("sendTo",0,"must equal the part case department"),H("coverLetter / displayDeptName / displayRoleName / reqId",0,"")],
+ steps:["Sender user by fromroleName.","No comment → 200 with an empty body.","Part case must exist and part case department = sendTo, else 400. Save remark.","Copy every coverLetterDoc to Dak/<fileNumber><n>/ (parallel, awaited).","Save part case, outbox, read receipt; deleteNotification + notification; save inbox (deciderType 3) and service letter; audit."],
+ writes:"Remarks, File_inventory, PA_Outbox_inventory, PA_inbox_inventory, ServiceLetter_inventory",kafka:"deleteNotification, notification, audit",resp:"200 {status, hasError:'false'} · 200 empty (no comment) · 400 · 500",seq:"sendAsServiceLetter"},
+{id:"sendFilesInternalServiceNumber",m:"POST",p:"/sendFilesInternalServiceNumber/{id}",short:"Internal send",
+ purpose:"Send a file to another role in the same department. No document copy.",
+ path:"id = inbox id, or cabinet id",body:"RemarksDTO (optional): comment, internalList, externalList, completedList, pendingList",
+ headers:[H("sessionId",1,""),H("fileNo",1,""),H("monitor",1,""),H("Authorization",0,"required in practice"),H("group",0,"department"),H("roleName",0,"sender role"),H("toroleName",0,"receiver role"),H("userName",0,""),H("department",0,""),H("flagNumber",0,"required; 'null' → 0"),H("coverLetter / displayRoleName / displayDeptName",0,""),H("internalComment / externalComment / fromDisplayRolename / reqId",0,"")],
+ steps:["Sender user by role.","If sendUsingKafka=true: mark in progress, publish to sendFileInternal, answer {status:ok}.","Reject a double click; save remark if present.","RetrievalService.sendFilesInternally – see section 9."],
+ writes:"Remarks, PA_inbox_inventory, File_inventory, File_inventory_CC, Cabinet, YellowNotes, comment, Events (bg), PA_Outbox_inventory (bg), NotingPrevVersionRecall (delete), File_Monitor",
+ kafka:"deleteNotification, notification, elasticCabinet ×2, audit (all background)",resp:"200 {status, hasError:false, pcFileNumber} · failure: 200 {hasError:true, error} · 500",seq:"sendFilesInternalServiceNumber"},
+{id:"sendMultipleFilesInternally",m:"POST",p:"/sendMultipleFilesInternally?idArray=a,b",short:"Bulk internal",
+ purpose:"Reassign several inbox items to one role.",path:"query param idArray = inbox ids",body:"none",
+ headers:[H("sessionId",0,"checked by the filter"),H("roleName",0,"receiver role"),H("userName",0,"sender"),H("dispalyUserName",0,"sender display name (spelling as in the code)"),H("displayRoleName / displayDeptName",0,"")],
+ steps:["Read all inboxes, part cases and personal applications in 3 queries.","Per item: roleName, status 3, unread, FileHistory 'Forwarded', outbox entry (subject and file name from the PA or part case).","Save everything in finally: items processed before a failure stay forwarded."],
+ writes:"PA_inbox_inventory, PA_event_history_inventory, PA_Outbox_inventory",kafka:"none",resp:"200 {status: OK} · 500",seq:"sendMultipleFilesInternally"},
+{id:"sendToCoord",m:"GET",p:"/sendToCoord/{id}",short:"Mailroom → coordinator",
+ purpose:"The mailroom hands a received file to the department coordinator and gives it an inward number.",path:"id = Mail_Room entry id",body:"none",
+ headers:[H("department",1,"receiving department"),H("roleName",1,"")],
+ steps:["Load the mailroom entry and the part case.","Notings / enclosures with status MailRoom → External; refresh the department counters; save part case.","Inward register +1 → I<yy><6 digits>.","Inbox → coordinator role with that inward number.","Insert outbox_mailroom (inward), delete the Mail_Room entry."],
+ writes:"File_inventory, register, PA_inbox_inventory, outbox_mailroom, Mail_Room (delete)",kafka:"none",resp:"200 'File Sent successfully!' · 500",seq:"sendToCoord"},
+{id:"getTransactions",m:"GET",p:"/get-transactions",short:"Queued send status",
+ purpose:"Status of Kafka-queued sends for a role.",path:"–",body:"none",headers:[H("roleName",1,"")],
+ steps:["Read FileTransactions by rolename; empty document if none."],writes:"none",kafka:"none",resp:"200 {rolename, inProgressFiles[], errorFiles[{filename, …}]}"},
+{id:"mongoUsers",m:"POST",p:"/mongo_users",short:"Admin: user upsert",purpose:"Store a user document exactly as sent (insert or replace by id). Used for seeding.",path:"–",body:"DeptConfigT",headers:[H("sessionId",0,"checked by the filter")],steps:["user.save(doc)"],writes:"user",kafka:"none",resp:"200 empty · 500"},
+{id:"mongoDepts",m:"POST",p:"/mongo_departments",short:"Admin: department upsert",purpose:"Store a department document exactly as sent. Used for seeding.",path:"–",body:"DeptConfigS",headers:[H("sessionId",0,"checked by the filter")],steps:["departments.save(doc)"],writes:"departments",kafka:"none",resp:"200 empty · 500"},
+{id:"version",m:"GET",p:"/version",short:"Version",purpose:"Returns the version property (1.0.5).",path:"–",body:"none",headers:[H("sessionId",0,"checked by the filter")],steps:["return ${version}"],writes:"none",kafka:"none",resp:"200 '1.0.5'"},
+{id:"getConfigData",m:"GET",p:"/getConfigData",short:"Config data",purpose:"Returns MyConfig (prefix 'for'). The class is empty, so the answer is {}.",path:"–",body:"none",headers:[H("sessionId",0,"checked by the filter")],steps:["return config"],writes:"none",kafka:"none",resp:"200 {}"},
+{id:"kafkaSendFile",m:"KAFKA",p:"topic sendFile",short:"Listener: sendFile",purpose:"Queued external send, produced by /sendFilesSection when sendUsingKafka=true.",path:"–",body:"SendFileKafkaDTO (all request values, token, FileTransactions copy)",headers:[],
+ steps:["Set the logging context.","Same lookups and remark checks as the HTTP path.","RetrievalService.sendFiles.","Record the outcome in FileTransactions; never throws."],writes:"Same as /sendFilesSection + FileTransactions",kafka:"Same as /sendFilesSection",resp:"–",seq:"kafkaSendFile"},
+{id:"kafkaSendFileInternal",m:"KAFKA",p:"topic sendFileInternal",short:"Listener: sendFileInternal",purpose:"Queued internal send, produced by /sendFilesInternalServiceNumber when sendUsingKafka=true.",path:"–",body:"SendFileKafkaInternalDTO",headers:[],
+ steps:["Set the logging context.","Parse flagNumber, sender user, remark.","RetrievalService.sendFilesInternally.","Record the outcome in FileTransactions."],writes:"Same as the internal send + FileTransactions",kafka:"Same as the internal send",resp:"–",seq:"kafkaSendFileInternal"}
+];
+const cls=m=>m==="GET"?"get":m==="POST"?"post":"kafka";
+$("#apiTabs").innerHTML=API.map((a,i)=>`<button data-i="${i}"><span class="pill ${cls(a.m)}">${a.m}</span>${esc(a.short)}</button>`).join("");
+function showApi(i){
+  const a=API[i];
+  $$("#apiTabs button").forEach(b=>b.classList.toggle("on",+b.dataset.i===i));
+  const P=$("#apiPanel");
+  P.innerHTML=`<h3 style="margin-top:0"><span class="pill ${cls(a.m)}">${a.m}</span> <code>${a.m==="KAFKA"?esc(a.p):"/forward_service/api"+esc(a.p)}</code></h3>
+  <p>${esc(a.purpose)}</p>
+  <table><tr><th style="width:150px">Path</th><td>${esc(a.path)}</td></tr><tr><th>Body</th><td>${esc(a.body)}</td></tr></table>
+  ${a.headers.length?`<h4>Headers</h4><table><tr><th>Header</th><th>Required</th><th>Meaning</th></tr>${a.headers.map(h=>`<tr><td><code>${esc(h[0])}</code></td><td>${h[1]?'<span class="req">required</span>':'optional'}</td><td>${esc(h[2])}</td></tr>`).join("")}</table>`:""}
+  <h4>Steps</h4><ol class="steps">${a.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>
+  <table><tr><th style="width:150px">Writes</th><td>${esc(a.writes)}</td></tr><tr><th>Publishes</th><td>${esc(a.kafka)}</td></tr><tr><th>Response</th><td>${esc(a.resp)}</td></tr></table>
+  <div class="seqHost"></div>`;
+  if(a.seq){SEQ[a.seq].id="api"+a.seq;renderSeq($(".seqHost",P),SEQ[a.seq]);}
+  history.replaceState(null,"","#api-"+a.id);
+}
+$("#apiTabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)showApi(+b.dataset.i);});
+
+/* ---------------- collections ---------------- */
+const COLL=[
+["Eoffice_PA","Session_inventory","SessionInventory","Login sessions. Read on every request by IncomingFilter.","id (= sessionId header), username, isActive","–","IncomingFilter (every request)","_id"],
+["Eoffice_PA","departments","DeptConfigS","Departments / directorates. deptName is also the MinIO bucket name.","deptName, deptDisplayName, deptCoordRole, deptMailRole, deptRoleDisplayName, parentDir, isSuperDir, cordDept, roles, branch, cau","/mongo_departments","every send (receiver, sender, originator, mailroom)","deptName (dept_name)"],
+["Eoffice_PA","user","DeptConfigT","People. dept_role is a @DBRef list to roles.","deptName, deptRole (@DBRef roles), deptUsername, deptDisplayName, active, designation …","/mongo_users","every send: findByDeptRoleRoleName (first user with the role)","dept_role, deptRole.roleName"],
+["Eoffice_PA","roles","Roles","Positions. @Id = roleName.","roleName, displayRoleName, deptName, isAdmin, penColor","–","internal send (department of each internalList role); user DBRef resolution","_id"],
+["Eoffice_PA","PA_inbox_inventory","InboxInventory","'File is with role X'. Moving a file = re-pointing roleName.","id, roleName, from, displayFrom, partCaseId, personalApplicationInventoryId, serviceLetterId, type, status, read, assign, personalUrl, inwardsId, originator, completedRoute, pendingRoute, deciderType, priority, close, pending","all sends, bulk, sendToCoord","all sends","_id"],
+["Eoffice_PA","File_inventory","PartCaseInventory","The file (part case).","id, pcFileNumber, displayPcFileNumber, subject, department (originator), inDepartment, deptList, notings[], enclosures[] (counts per dept), notingList[FileDetails], enclosureList[FileDetails], internalList, externalList, withinSectionList, completedRoute, pendingRoute, maxFlagNumber, enableAddNoting, isMainFile, serviceLetterId, type","external (background), internal, service letter, sendToCoord","all sends","_id"],
+["Eoffice_PA","Cabinet","Cabinet","Registry entry: status and custodians.","id, file, partcaseId, status, creatorRole, creatorDepartment, department[], custodian[], residingWith, imageDataString","external, internal","all sends; monitor","partcaseId, file"],
+["Eoffice_PA","File_inventory_CC","FileInventoryCC","A department's copy of the file state.","fileId, department, notingList, enclosureList, enableAddNoting, maxFlagNumber","external (create if missing), internal (reset signatures)","external, internal","fileId + department"],
+["Eoffice_PA","Events","Events","UI timeline per department.","file (pcFileNumber), dept, title, desc, time, generatedAt, internal, type, roles{dept:[…]}, deptList[]","external (sent, received, trail), internal (background)","external, internal","dept + file + generatedAt desc"],
+["Eoffice_PA","YellowNotes","YellowNotes","Sticky notes on a file.","fileId, roles[], eyesOnlyRoles, isEyesOnly, comment, user, color","external, internal (receiver role added)","external, internal","fileId + roles + isEyesOnly"],
+["Eoffice_PA","NotingPrevVersionRecall","NotingPrevVersion","Previous version ids for 'undo sign'.","fileName (pcFileNumber), fileId, prevVersionIds[], roleNameSender, status, fileStatus, isSigned","external (delete all + batch insert), internal (delete)","–","fileName + fileId + roleNameSender"],
+["Eoffice_PA","ServiceLetter_inventory","ServiceLetterInventory","Service letters.","fileNumber, subject, from, to, toDept, roleName, userFrom, inboxId, coverLetterDocs[]","external (cover letter), service letter","external, service letter, return path","toDept"],
+["Eoffice_PA","register","Register","Yearly inward / outward counters per department.","dept, year, maxInward, maxOutward","external (background), sendToCoord","external, sendToCoord","dept + year"],
+["Eoffice_PA","utilization_statistics","UtilizationStatistics","Daily counters per department.","dept, year, month, date, maxInwardFile, maxOutwardFile, maxInwardDak, maxOutwardDak, referenceIds[]","external (mailroom)","external","dept + year + month + date"],
+["Eoffice_PA","Mail_Room","MailRoom","Files waiting in a mailroom.","subject, origin, to, refId, type, rolename, status, outboxId, corrDocId, externalAddresse, imageDataString","external with externalAddresse; sendToCoord (delete)","sendToCoord","_id"],
+["Eoffice_PA","outbox_mailroom","OutboxMailroom","Inward / outward register lines.","department[], fromDepartment, fileId, fileNumber, subject, toRole[], type, inwards, inwardsId, outwardsId, externalAddresse","external (background), sendToCoord","–","–"],
+["Eoffice_PA","File_Monitor","FileMonitor","Files a role follows.","file, fileInventoryId, fileMonitorStatus, residingWith, roleName[], cabinet","sends with monitor=true","monitor","file"],
+["Eoffice_PA","Remarks","Remarks","Remarks typed while sending.","by, displayBy, comment, department, pcId, createdOn","sends with a comment","–","–"],
+["Eoffice_PA","comment","Comment","Internal / external comments from the headers.","comment, paNumber, type, from, displayFrom, createdAt","external, internal","–","–"],
+["Eoffice_PA","PA_event_history_inventory","FileHistory","History lines of an inbox item.","'Forwarded' entries","bulk internal","–","–"],
+["Eoffice_PA","PA_inventory","PersonalApplicationInventory","Personal applications.","id (ObjectId), subject, pfileName …","–","notification subject; bulk internal","_id"],
+["Eoffice_PA_2","PA_Outbox_inventory","OutboxInventory","Sent items and read receipts.","userName, roleName, inboxId, personalApplicationInventoryId, fileStatus (sent/seen/action), to, subject, fileName, fileInventoryId, dateSent, status, isNewEntry, outwardsId, originator","all sends, bulk","read receipt, sendToCoord","inboxId + userName + fileStatus; personalApplicationInventoryId + userName + fileStatus"],
+["Eoffice_PA_2","FileTransactions","SendFileResponseDTO","Status of Kafka-queued sends per role.","rolename, inProgressFiles[], errorFiles[{filename, reason}]","queued sends, listeners","/get-transactions","rolename"]
+];
+let lastDb="";
+$("#collList").innerHTML=COLL.map((c,i)=>{let h="";if(c[0]!==lastDb){h+=`<div class="db">${c[0]}</div>`;lastDb=c[0];}return h+`<div data-i="${i}">${c[1]}</div>`;}).join("");
+function showColl(i){
+  const c=COLL[i];
+  $$("#collList div[data-i]").forEach(d=>d.classList.toggle("sel",+d.dataset.i===i));
+  $("#collPanel").innerHTML=`<h3 style="margin-top:0">${esc(c[1])} <span class="muted" style="font-size:13px">· ${c[0]} · class <code>${esc(c[2])}</code></span></h3>
+  <p>${esc(c[3])}</p>
+  <table><tr><th style="width:130px">Main fields</th><td>${esc(c[4])}</td></tr><tr><th>Written by</th><td>${esc(c[5])}</td></tr><tr><th>Read by</th><td>${esc(c[6])}</td></tr><tr><th>Indexes</th><td>${esc(c[7])}</td></tr></table>`;
+}
+$("#collList").addEventListener("click",e=>{const d=e.target.closest("div[data-i]");if(d)showColl(+d.dataset.i);});
+showColl(5);
+
+/* ---------------- static SVG diagrams ---------------- */
+function boxSvg(svg,x,y,w,h,title,sub,tip,color){
+  const g=el("g",{},svg); if(tip){g.setAttribute("class","hot");g.setAttribute("tabindex","0");g.dataset.tip=tip;g.dataset.name=title+(sub?" ("+sub+")":"");}
+  el("rect",{x,y,width:w,height:h,rx:8,style:`fill:var(--panel);stroke:${color||"var(--accent)"};stroke-width:2`},g);
+  el("text",{x:x+w/2,y:y+(sub?h/2-3:h/2+5),"text-anchor":"middle","font-size":14,"font-weight":700,style:"fill:var(--fg)"},g,title);
+  if(sub)el("text",{x:x+w/2,y:y+h/2+15,"text-anchor":"middle","font-size":11.5,style:"fill:var(--muted)"},g,sub);
+  return g;
+}
+function arrowSvg(svg,x1,y1,x2,y2,label,dashed,color,dx=0,dy=-6){
+  const id="m"+Math.random().toString(36).slice(2,8);
+  const m=el("marker",{id,viewBox:"0 0 10 10",refX:9,refY:5,markerWidth:7,markerHeight:7,orient:"auto-start-reverse"},svg);
+  el("path",{d:"M0,0 L10,5 L0,10 z",style:`fill:${color||"var(--muted)"}`},m);
+  el("line",{x1,y1,x2,y2,style:`stroke:${color||"var(--muted)"}`,"stroke-width":1.6,"stroke-dasharray":dashed?"5 4":"","marker-end":`url(#${id})`},svg);
+  if(label){const mx=(x1+x2)/2+dx,my=(y1+y2)/2+dy;
+    const t=el("text",{x:mx,y:my,"text-anchor":"middle","font-size":11.5,style:"fill:var(--muted);paint-order:stroke;stroke:var(--panel);stroke-width:4px"},svg,label);}
+}
+(function(){const s=$("#ctxSvg");
+  boxSvg(s,20,190,150,60,"Web UI","/ API gateway","Calls every endpoint with identity headers.","#0969da");
+  boxSvg(s,330,170,210,100,"forward-service",":9086  /forward_service/api","Spring Boot 2.7.5, Java 8. Moves files between roles and departments.","#1a7f37");
+  boxSvg(s,700,20,180,56,"MongoDB","Eoffice_PA (primary)","Session, inbox, part case, cabinet, events, registers, users, departments …","#bf8700");
+  boxSvg(s,700,100,180,56,"MongoDB","Eoffice_PA_2","Outbox (PA_Outbox_inventory) and FileTransactions.","#bf8700");
+  boxSvg(s,700,190,180,56,"MinIO + STS","1 bucket per department","Login with the user's JWT; server-side copies of notings and enclosures.","#cf222e");
+  boxSvg(s,700,285,180,56,"Kafka","transactional producer","Out: notification, deleteNotification, audit, elasticCabinet. In/out: sendFile, sendFileInternal.","#8250df");
+  boxSvg(s,330,370,110,50,"Consul","config + registry","Configuration import and service registration; health check /actuator/health.","var(--muted)");
+  boxSvg(s,460,370,110,50,"APM / Fluentd","traces + logs","Elastic APM agent and Fluentd log appender.","var(--muted)");
+  boxSvg(s,790,395,175,56,"Other services","notification · audit · search","notification-service, audit-service and the search indexer read the topics.","#8250df");
+  arrowSvg(s,170,220,328,220,"REST + headers");
+  arrowSvg(s,540,190,698,50,"read / write");
+  arrowSvg(s,540,205,698,128,"outbox, status");
+  arrowSvg(s,540,220,698,218,"STS login, copy");
+  arrowSvg(s,540,240,698,305,"publish");
+  arrowSvg(s,698,330,542,258,"sendFile / sendFileInternal (queued)",true,"var(--async)",0,22);
+  arrowSvg(s,800,341,860,393,"",false,"var(--async)");
+  arrowSvg(s,400,270,390,368,"");
+  arrowSvg(s,470,270,510,368,"");
+})();
+(function(){const s=$("#erSvg");
+  const B=(x,y,t,sub,c)=>boxSvg(s,x,y,170,48,t,sub,null,c||"var(--accent)");
+  // File_inventory in the centre; every arrow points from the referencing collection to the referenced one
+  B(20,20,"Cabinet","status, custodian");B(780,20,"ServiceLetter","coverLetterDocs");
+  B(20,150,"PA_inbox_inventory","roleName = holder");B(400,150,"File_inventory","part case","#1a7f37");B(780,150,"Events","timeline per dept");
+  B(20,280,"PA_Outbox (db2)","sent / seen / action","#bf8700");B(400,280,"CC file · YellowNotes","per file");B(780,280,"Recall","prev versions");
+  B(210,375,"PA_inventory","personal application");B(590,375,"user","@DBRef → roles","#8250df");B(790,375,"departments","bucket = deptName","#8250df");
+  arrowSvg(s,190,44,398,160,"partcaseId",false,null,-10,-8);
+  arrowSvg(s,780,44,572,160,"serviceLetterId",false,null,10,-8);
+  arrowSvg(s,190,174,398,174,"partCaseId");
+  arrowSvg(s,780,174,572,174,"file = pcFileNumber");
+  arrowSvg(s,485,280,485,200,"fileId",false,null,24,4);
+  arrowSvg(s,780,300,572,192,"fileName = pcFileNumber",false,null,10,22);
+  arrowSvg(s,105,280,105,200,"inboxId",false,null,26,4);
+  arrowSvg(s,160,198,280,373,"PA id",false,null,24,0);
+  arrowSvg(s,760,399,788,399,"");
+  el("text",{x:775,y:368,"text-anchor":"middle","font-size":11.5,style:"fill:var(--muted)"},s,"roles / deptName");
+})();
+
+
+/* ---------------- hover / click info panels ---------------- */
+function wireInfo(items,panel,nameOf){
+  const show=it=>{items.forEach(x=>x.classList.toggle("on",x===it));
+    panel.innerHTML=`<b>${esc(nameOf(it))}</b><br>${esc(it.dataset.tip)}`;};
+  items.forEach(it=>{
+    it.addEventListener("mouseenter",()=>show(it));
+    it.addEventListener("click",()=>show(it));
+    it.addEventListener("focus",()=>show(it));
+    it.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();show(it);}});
+  });
+}
+wireInfo($$("#ctxSvg g.hot"),$("#ctxInfo"),g=>g.dataset.name);
+wireInfo($$(".layer .box"),$("#layerInfo"),b=>b.textContent+" — "+b.closest(".layer").querySelector("h5").textContent);
+/* ---------------- configuration table ---------------- */
+const CFG=[
+["server.port / port","9086","HTTP port"],
+["spring.data.mongodb.newdb1.uri","mongodb://11.0.0.145:27017/Eoffice_PA?retryWrites=false","Primary database (repository package)"],
+["spring.data.mongodb.newdb2.uri","mongodb://11.0.0.145:27017/Eoffice_PA_2?retryWrites=false","Second database (repository2 package)"],
+["minio.rest-url / minio.rest-port","http://11.0.0.145 / 9007","MinIO and STS endpoint"],
+["kafka_producer_bootstrap_servers","11.0.0.145:9092","Kafka brokers (producer and consumer)"],
+["spring.kafka.producer.transaction-id-prefix","forward-service","Makes the producer transactional; @Transactional = Kafka transaction"],
+["spring.kafka.consumer.group-id","group","Default group (listeners set their own)"],
+["spring.cloud.consul.host / port","11.0.0.145 / 8800","Consul agent"],
+["spring.config.import","consul:11.0.0.145:8800","Configuration imported from Consul"],
+["sendUsingKafka","false (not in the file)","Queue sends on Kafka instead of running them in the request"],
+["isMailRoom","true","Use inward / outward registers on external sends"],
+["forward.async.core-pool-size","32","Background pool core threads"],
+["forward.async.max-pool-size","64","Background pool max threads"],
+["forward.async.queue-capacity","2000","Background pool queue"],
+["forward.minio.copy.pool-size","64","Awaited-copy pool threads"],
+["forward.minio.copy.queue-capacity","256","Awaited-copy pool queue"],
+["forward.minio.client-cache.ttl-seconds","900","Max age of a cached S3 client"],
+["forward.minio.client-cache.max-size","2000","Max cached S3 clients per instance"],
+["forward.minio.client-cache.shutdown-grace-seconds","300","Delay before a retired client is shut down"],
+["forward.minio.slow-copy-ms","2000","Log a warning for slower copies"],
+["forward.warmup.enabled","true","Run StartupWarmUp"],
+["forward.mongo.ensure-indexes","true","Run MongoIndexInitializer (false if a DBA manages indexes)"],
+["server.shutdown","graceful","Let in-flight sends finish on redeploy"],
+["spring.lifecycle.timeout-per-shutdown-phase","60s","Max wait at shutdown"],
+["elastic.apm.enabled / server-url","true / http://11.0.0.145:9200","Elastic APM agent"],
+["fluentD.host / port","11.0.0.209 / 24224","Fluentd log destination"],
+["spring.servlet.multipart.max-file-size","200MB","Upload limit (not used by the send endpoints)"],
+["version","1.0.5","Returned by /version"]
+];
+const tb=$("#cfgTable tbody");
+tb.innerHTML=CFG.map(r=>`<tr><td><code>${esc(r[0])}</code></td><td><code>${esc(r[1])}</code></td><td>${esc(r[2])}</td></tr>`).join("");
+$("#cfgFilter").addEventListener("input",e=>{const q=e.target.value.toLowerCase();$$("tr",tb).forEach(tr=>tr.style.display=tr.textContent.toLowerCase().includes(q)?"":"none");});
+
+/* ---------------- section sequence diagrams ---------------- */
+$$(".seqHost[data-seq]").forEach(h=>{const k=h.dataset.seq;SEQ[k].id="s"+k;renderSeq(h,SEQ[k]);});
+
+/* ---------------- navigation ---------------- */
+const nav=$("#nav");
+$$("main > section").forEach(s=>{
+  const a=document.createElement("a");a.href="#"+s.id;a.textContent=s.dataset.title;a.dataset.sec=s.id;nav.appendChild(a);
+  $$("h3[id]",s).forEach(h=>{const b=document.createElement("a");b.href="#"+h.id;b.className="sub";b.textContent=h.textContent;b.dataset.sec=s.id;nav.appendChild(b);});
+});
+const secs=$$("main > section");
+const obs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){$$("#nav a").forEach(a=>a.classList.toggle("active",a.getAttribute("href")==="#"+e.target.id));}});},{rootMargin:"-20% 0px -70% 0px"});
+secs.forEach(s=>obs.observe(s));
+
+/* ---------------- copy buttons ---------------- */
+$$("pre").forEach(p=>{const b=document.createElement("button");b.className="copy";b.textContent="Copy";b.onclick=()=>{navigator.clipboard.writeText(p.innerText.replace(/Copy$/,"").trim()).then(()=>{b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1200);});};p.appendChild(b);});
+
+/* ---------------- expand all ---------------- */
+let expanded=false;
+$("#expandBtn").onclick=()=>{expanded=!expanded;$$("details").forEach(d=>d.open=expanded);$("#expandBtn").textContent=expanded?"⇕ Collapse all":"⇕ Expand all";};
+
+/* ---------------- search ---------------- */
+let marks=[],mi=-1;
+function clearMarks(){marks.forEach(m=>{const t=document.createTextNode(m.textContent);m.replaceWith(t);t.parentNode&&t.parentNode.normalize();});marks=[];mi=-1;}
+function doSearch(q){
+  clearMarks();$$("#nav a").forEach(a=>a.classList.remove("dim"));
+  if(q.length<2){$("#searchInfo").textContent="";return;}
+  const pattern=q.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+  const re=new RegExp(pattern,"gi"), probe=new RegExp(pattern,"i");
+  const walker=document.createTreeWalker($("#main"),NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+    const p=n.parentNode; if(!n.nodeValue.trim()||p.closest("svg,script,style,button,input"))return NodeFilter.FILTER_REJECT;
+    return probe.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_SKIP;}});
+  const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+  const hit=new Set();
+  nodes.forEach(n=>{const frag=document.createDocumentFragment();let last=0;const s=n.nodeValue;s.replace(re,(m,off)=>{
+      frag.appendChild(document.createTextNode(s.slice(last,off)));const mk=document.createElement("mark");mk.textContent=m;frag.appendChild(mk);marks.push(mk);last=off+m.length;});
+    frag.appendChild(document.createTextNode(s.slice(last)));
+    const sec=n.parentNode.closest("main > section");if(sec)hit.add(sec.id);
+    n.replaceWith(frag);});
+  marks.forEach(m=>{const d=m.closest("details");if(d)d.open=true;});
+  $$("#nav a").forEach(a=>a.classList.toggle("dim",!hit.has(a.dataset.sec)));
+  $("#searchInfo").textContent=marks.length?`${marks.length} matches · Enter = next`:"No matches";
+  if(marks.length)next();
+}
+function next(){if(!marks.length)return;if(mi>=0)marks[mi].classList.remove("cur");mi=(mi+1)%marks.length;marks[mi].classList.add("cur");marks[mi].scrollIntoView({block:"center"});$("#searchInfo").textContent=`${mi+1} / ${marks.length} · Enter = next`;}
+let st;$("#search").addEventListener("input",e=>{clearTimeout(st);st=setTimeout(()=>doSearch(e.target.value.trim()),250);});
+$("#search").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();next();}if(e.key==="Escape"){e.target.value="";doSearch("");}});
+document.addEventListener("keydown",e=>{if(e.key==="/"&&document.activeElement.tagName!=="INPUT"){e.preventDefault();$("#search").focus();}});
+
+/* ---------------- back to top + deep link ---------------- */
+const tt=$("#toTop");addEventListener("scroll",()=>tt.style.display=scrollY>600?"block":"none");tt.onclick=()=>scrollTo({top:0});
+const m=location.hash.match(/^#api-(.+)$/);
+const start=m?Math.max(0,API.findIndex(a=>a.id===m[1])):0;
+showApi(start);
+if(m)$("#api").scrollIntoView();
+})();
+</script>
+</body>
+</html>
