@@ -1,0 +1,1429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TeamSync Audit Service — Complete Guide</title>
+<style>
+:root{
+  --bg:#ffffff;--bg2:#f6f8fa;--bg3:#eef2f7;--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;
+  --accent:#1f6feb;--accent-bg:#ddf4ff;--ok:#1a7f37;--ok-bg:#dafbe1;--warn:#9a6700;--warn-bg:#fff8c5;
+  --bad:#cf222e;--bad-bg:#ffebe9;--purple:#8250df;--purple-bg:#fbefff;--code:#f6f8fa;--shadow:0 1px 3px rgba(0,0,0,.08);
+  --side:300px;
+}
+[data-theme="dark"]{
+  --bg:#0d1117;--bg2:#161b22;--bg3:#1c2330;--fg:#e6edf3;--muted:#9198a1;--line:#30363d;
+  --accent:#4493f8;--accent-bg:#0c2d6b;--ok:#3fb950;--ok-bg:#0f2e1a;--warn:#d29922;--warn-bg:#2e2410;
+  --bad:#f85149;--bad-bg:#3a1418;--purple:#ab7df8;--purple-bg:#2a1b47;--code:#161b22;--shadow:none;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--fg)}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+code,pre,kbd{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;font-size:.86em}
+code{background:var(--code);border:1px solid var(--line);border-radius:4px;padding:.05em .35em}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow:auto;position:relative;line-height:1.45}
+pre code{border:0;padding:0;background:none;font-size:.85em}
+.copy{position:absolute;top:6px;right:6px;font-size:11px;padding:2px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--muted);cursor:pointer}
+.copy:hover{color:var(--accent)}
+/* layout */
+#side{position:fixed;top:0;left:0;bottom:0;width:var(--side);overflow:auto;border-right:1px solid var(--line);background:var(--bg2);padding:14px 12px 40px}
+#main{margin-left:var(--side);padding:24px 48px 120px;max-width:calc(var(--side) + 1100px)}
+#side h1{font-size:16px;margin:0 0 2px}#side .sub{color:var(--muted);font-size:12px;margin-bottom:10px}
+#search{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font-size:13px}
+.tools{display:flex;gap:6px;margin:8px 0 10px;flex-wrap:wrap}
+.btn{font-size:12px;padding:4px 9px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);cursor:pointer}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+#toc{list-style:none;margin:0;padding:0;font-size:13px}
+#toc li a{display:block;padding:3px 8px;border-radius:5px;color:var(--fg)}
+#toc li a:hover{background:var(--bg3);text-decoration:none}
+#toc li a.active{background:var(--accent-bg);color:var(--accent);font-weight:600}
+#toc li.grp{margin:10px 0 2px;padding-left:8px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
+#toc li.sub2 a{padding-left:20px;font-size:12.5px;color:var(--muted)}
+#toc li.hidden{display:none}
+#progress{position:fixed;top:0;left:var(--side);right:0;height:3px;background:transparent;z-index:9}
+#progress div{height:100%;width:0;background:var(--accent)}
+#menuBtn{display:none}
+@media (max-width:960px){
+  #side{transform:translateX(-100%);transition:transform .2s;z-index:20;width:290px}
+  body.menu #side{transform:none}
+  #main{margin-left:0;padding:16px 18px 100px}
+  #progress{left:0}
+  #menuBtn{display:block;position:fixed;bottom:16px;right:16px;z-index:30;border-radius:20px;padding:8px 14px}
+}
+/* content */
+section{border-bottom:1px solid var(--line);padding:8px 0 28px}
+section.hide{display:none}
+h1.title{font-size:30px;margin:4px 0 4px}
+h2{font-size:24px;margin:26px 0 10px;padding-top:6px}
+h3{font-size:18px;margin:22px 0 8px}
+h4{font-size:15px;margin:16px 0 6px}
+h2 .anc,h3 .anc{opacity:0;margin-left:6px;font-size:.75em;color:var(--muted)}
+h2:hover .anc,h3:hover .anc{opacity:1}
+.lead{font-size:16.5px;color:var(--muted)}
+table{border-collapse:collapse;width:100%;margin:10px 0 14px;font-size:13.5px;display:block;overflow:auto}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:var(--bg2);font-weight:600;white-space:nowrap}
+tr:nth-child(even) td{background:color-mix(in srgb,var(--bg2) 45%,transparent)}
+.callout{border:1px solid var(--line);border-left:4px solid var(--accent);background:var(--accent-bg);border-radius:6px;padding:10px 14px;margin:12px 0}
+.callout.ok{border-left-color:var(--ok);background:var(--ok-bg)}
+.callout.warn{border-left-color:var(--warn);background:var(--warn-bg)}
+.callout.bad{border-left-color:var(--bad);background:var(--bad-bg)}
+.callout.purple{border-left-color:var(--purple);background:var(--purple-bg)}
+.callout b.t{display:block;margin-bottom:2px}
+.pill{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);white-space:nowrap}
+.pill.ok{color:var(--ok);background:var(--ok-bg);border-color:transparent}
+.pill.warn{color:var(--warn);background:var(--warn-bg);border-color:transparent}
+.pill.bad{color:var(--bad);background:var(--bad-bg);border-color:transparent}
+.pill.info{color:var(--accent);background:var(--accent-bg);border-color:transparent}
+.pill.purple{color:var(--purple);background:var(--purple-bg);border-color:transparent}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--bg);box-shadow:var(--shadow)}
+.card h4{margin:0 0 6px}
+.card p{margin:4px 0}
+details{border:1px solid var(--line);border-radius:8px;margin:8px 0;background:var(--bg)}
+details>summary{cursor:pointer;padding:8px 12px;font-weight:600;list-style:none}
+details>summary::before{content:"▸";display:inline-block;width:16px;transition:transform .15s;color:var(--muted)}
+details[open]>summary::before{transform:rotate(90deg)}
+details>.in{padding:0 14px 10px}
+.kbdrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.term{border-bottom:1px dotted var(--accent);cursor:help;position:relative}
+.term:hover::after{content:attr(data-def);position:absolute;left:0;top:1.6em;z-index:40;width:300px;background:var(--fg);color:var(--bg);padding:8px 10px;border-radius:6px;font-size:12.5px;line-height:1.4;font-weight:400;white-space:normal}
+mark{background:#ffd33d66;color:inherit;border-radius:2px}
+/* diagram */
+.diagram{border:1px solid var(--line);border-radius:10px;background:var(--bg2);padding:10px;overflow:auto}
+.diagram svg{display:block;min-width:900px;width:100%;height:auto}
+.diagram svg text{fill:var(--fg);font-family:inherit}
+.diagram svg .box{fill:var(--bg);stroke:var(--line);stroke-width:1.4}
+.diagram svg .box.k{fill:var(--warn-bg);stroke:var(--warn)}
+.diagram svg .box.a{fill:var(--accent-bg);stroke:var(--accent)}
+.diagram svg .box.m{fill:var(--ok-bg);stroke:var(--ok)}
+.diagram svg .box.i{fill:var(--purple-bg);stroke:var(--purple)}
+.diagram svg .box.r{fill:var(--bad-bg);stroke:var(--bad)}
+.diagram svg .frame{fill:none;stroke:var(--accent);stroke-dasharray:6 4;stroke-width:1.5}
+.diagram svg .ln{stroke:var(--muted);stroke-width:1.6;fill:none}
+.diagram svg .ln.d{stroke-dasharray:5 4}
+.diagram svg .ln.bad{stroke:var(--bad)}
+.diagram svg a:hover .box{stroke-width:2.6}
+.diagram svg .small{font-size:11px;fill:var(--muted)}
+.diagram svg .lbl{font-size:10.5px;fill:var(--muted)}
+/* stepper */
+.stepper{display:grid;grid-template-columns:260px 1fr;gap:14px}
+@media (max-width:760px){.stepper{grid-template-columns:1fr}}
+.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;padding:7px 10px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;cursor:pointer;font-size:13.5px;background:var(--bg)}
+.steps li::before{content:counter(s);display:inline-block;width:20px;height:20px;border-radius:50%;background:var(--bg3);text-align:center;font-size:11px;line-height:20px;margin-right:8px;font-weight:700}
+.steps li.on{border-color:var(--accent);background:var(--accent-bg)}
+.steps li.on::before{background:var(--accent);color:#fff}
+.stepbody{border:1px solid var(--line);border-radius:10px;padding:12px 16px;min-height:240px;background:var(--bg)}
+/* demos */
+.demo{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--bg2);margin:12px 0}
+.demo h4{margin-top:0}
+.chainrow{display:grid;grid-template-columns:44px 1fr 1fr 110px;gap:8px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px;margin:6px 0;background:var(--bg)}
+.chainrow.bad{border-color:var(--bad);background:var(--bad-bg)}
+.chainrow.gap{border-color:var(--warn);background:var(--warn-bg)}
+.chainrow input{width:100%;padding:4px 6px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--fg);font-size:13px}
+.hash{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;word-break:break-all;color:var(--muted)}
+.mt-level{display:flex;gap:8px;justify-content:center;margin:8px 0;flex-wrap:wrap}
+.mt-node{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:4px 8px;font-family:ui-monospace,Consolas,monospace;font-size:11px;min-width:84px;text-align:center}
+.mt-node.leaf{border-color:var(--ok)}
+.mt-node.path{background:var(--accent-bg);border-color:var(--accent);font-weight:700}
+.mt-node.sib{background:var(--warn-bg);border-color:var(--warn);font-weight:700}
+.mt-node.prom{border-style:dashed}
+select,input[type=number],input[type=text]{padding:4px 6px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--fg);font-size:13px}
+.result{margin-top:10px;padding:10px 12px;border-radius:8px;font-weight:600}
+.result.ok{background:var(--ok-bg);color:var(--ok)}
+.result.bad{background:var(--bad-bg);color:var(--bad)}
+.trace{font-size:13px;margin:6px 0 0;padding-left:18px}
+.trace li.pass{color:var(--ok)}.trace li.fail{color:var(--bad)}.trace li.skip{color:var(--muted)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-top:10px}
+.tabs button{border:1px solid transparent;border-bottom:none;background:none;padding:6px 12px;cursor:pointer;color:var(--muted);border-radius:6px 6px 0 0;font-size:13px}
+.tabs button.on{border-color:var(--line);background:var(--bg);color:var(--fg);font-weight:600;margin-bottom:-1px}
+.tabpane{display:none;border:1px solid var(--line);border-top:none;padding:10px 14px;border-radius:0 0 8px 8px}
+.tabpane.on{display:block}
+.tl{border-left:3px solid var(--line);margin:10px 0 10px 8px;padding-left:16px}
+.tl .ev{position:relative;margin:0 0 12px}
+.tl .ev::before{content:"";position:absolute;left:-23px;top:6px;width:11px;height:11px;border-radius:50%;background:var(--accent)}
+.tl .ev.bad::before{background:var(--bad)}.tl .ev.ok::before{background:var(--ok)}.tl .ev.warn::before{background:var(--warn)}
+.tl .ev .tm{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--muted)}
+.tree .q{font-weight:600;margin:6px 0}
+.tree .opts{display:flex;gap:8px;flex-wrap:wrap}
+.tree .ans{margin-top:10px}
+.small{font-size:12.5px;color:var(--muted)}
+.right{float:right}
+.nowrap{white-space:nowrap}
+footer{color:var(--muted);font-size:12.5px;padding-top:20px}
+@media print{#side,#progress,#menuBtn,.copy,.tools{display:none!important}#main{margin:0;padding:0}details{border:0}details>.in{display:block}section.hide{display:block}}
+</style>
+</head>
+<body>
+<div id="progress"><div></div></div>
+<button class="btn primary" id="menuBtn" onclick="document.body.classList.toggle('menu')">☰ Contents</button>
+
+<nav id="side">
+  <h1>Audit Service Guide</h1>
+  <div class="sub">teamsync-audit-service · source v4.0.9 · as of 9 Dec 2026</div>
+  <input id="search" type="search" placeholder="Search the guide…  ( / )" autocomplete="off">
+  <div class="tools">
+    <button class="btn" id="themeBtn">◐ Theme</button>
+    <button class="btn" id="expandBtn">Expand all</button>
+    <button class="btn" id="collapseBtn">Collapse all</button>
+  </div>
+  <ul id="toc"></ul>
+</nav>
+
+<main id="main">
+
+<!-- ================================================================ -->
+<section id="start" data-group="Start here" data-title="Start here">
+  <h1 class="title">TeamSync Audit Service — Complete Guide</h1>
+  <p class="lead">Everything about the audit service in one place: what it does, how every part works, how to operate it, what can go wrong, and how to check it. Written so that someone seeing the service for the first time can follow it end to end.</p>
+
+  <div class="callout">
+    <b class="t">How to use this page</b>
+    Use the sidebar (or press <kbd>/</kbd> to search). Every heading is a link: hover it and click <b>#</b> to copy a direct URL to that section. Underlined terms like <span class="term" data-def="A record saying 'chain positions 41–90 of tenant X are summarised by Merkle root R'. Saved PENDING at ingest, later written to ImmuDB and marked ANCHORED.">anchor</span> show a definition when you hover them. Grey boxes marked <b>▸</b> expand to deeper detail. The interactive demos run entirely in your browser — nothing is sent anywhere.
+  </div>
+
+  <div class="callout warn">
+    <b class="t">Source of truth</b>
+    This guide was written from the source code on branch <code>feat/audit-chain-merkle-anchoring</code> (project version <b>4.0.9</b>, Spring Boot 4.0.9) and from read-only checks of the dev and SIT environments on <b>9 December 2026</b>. Where older documents in <code>docs/</code> or the <code>README.md</code> disagree with the code, the code wins — the differences are listed in <a href="#doc-drift">Documentation drift</a>. The pods running in dev and SIT at the time were built from an older jar (<code>audit-service-4.0.6.jar</code>), so some recent code changes (for example per-event trace spans) are not deployed yet.
+  </div>
+
+  <h3 id="reading-paths">Choose your reading path<a class="anc" href="#reading-paths">#</a></h3>
+  <div class="grid g2">
+    <div class="card"><h4>⏱ 10 minutes — "What is this?"</h4>
+      <p><a href="#what">What it is</a> → <a href="#big-picture">Big picture</a> → <a href="#three-layers">Three layers of proof</a> → <a href="#lifecycle">Life of one event</a></p></div>
+    <div class="card"><h4>👩‍💻 Developer</h4>
+      <p><a href="#code-map">Code map</a> → <a href="#ingest">Write path</a> → <a href="#hashing">Hashing details</a> → <a href="#anchoring">Anchoring</a> → <a href="#verification">Verification</a> → <a href="#known-issues">Known issues</a></p></div>
+    <div class="card"><h4>🧪 Tester / QA</h4>
+      <p><a href="#event-contract">Event contract</a> → <a href="#admission">What gets stored</a> → <a href="#api">API reference</a> → <a href="#verify-endpoints">Verification endpoints</a> → <a href="#edge-cases">Edge cases</a></p></div>
+    <div class="card"><h4>🛠 Operations / SRE</h4>
+      <p><a href="#deployment">Deployment</a> → <a href="#config">Configuration</a> → <a href="#observability">Observability</a> → <a href="#failure-matrix">Failure behaviour</a> → <a href="#runbooks">Runbooks</a> → <a href="#incidents">Incidents</a></p></div>
+    <div class="card"><h4>🔍 Auditor / Compliance</h4>
+      <p><a href="#three-layers">Three layers</a> → <a href="#guarantees">Guarantees</a> → <a href="#verification">Verification</a> → <a href="#retention">Retention &amp; purge</a> → <a href="#known-issues">Known issues</a></p></div>
+    <div class="card"><h4>📌 Just the facts</h4>
+      <p><a href="#quick-facts">Quick facts</a> · <a href="#glossary">Glossary</a> · <a href="#faq">FAQ</a></p></div>
+  </div>
+
+  <h3 id="quick-facts">Quick facts<a class="anc" href="#quick-facts">#</a></h3>
+  <table>
+    <tr><th>Item</th><th>Value</th></tr>
+    <tr><td>Service name</td><td><code>teamsync-audit-service</code> (Spring app name). In Kubernetes / Elastic APM it appears as <code>audit-service</code>.</td></tr>
+    <tr><td>Language / framework</td><td>Java 21 (preview features enabled), Spring Boot 4.0.9, virtual threads on</td></tr>
+    <tr><td>HTTP port / base path</td><td><b>9097</b>, context path <code>/api/audit</code> → base URL <code>http://&lt;host&gt;:9097/api/audit</code></td></tr>
+    <tr><td>Inputs</td><td>Kafka topics <code>teamsync.audit.events</code> and <code>teamsync.signed.signature-audit-events</code>; REST calls</td></tr>
+    <tr><td>Outputs</td><td>MongoDB (records), ImmuDB (Merkle roots only), Kafka (<code>teamsync.audit.tamper-alerts</code>, self-audit events, <code>&lt;topic&gt;.dlt</code>)</td></tr>
+    <tr><td>Caches</td><td>Redis — per-tenant audit configuration only (5-minute TTL)</td></tr>
+    <tr><td>Background jobs</td><td><code>AnchorWorker</code> every 10 s · <code>RetentionWorker</code> every 24 h (first run 5 min after start)</td></tr>
+    <tr><td>Retention</td><td>Rows older than <b>365 days</b> are deleted automatically</td></tr>
+    <tr><td>Authentication</td><td><b>Off by default</b> (<code>BYPASS_AUTH=true</code>); <code>tenantId</code> is passed explicitly on each request</td></tr>
+    <tr><td>Kubernetes namespace (dev &amp; SIT)</td><td><code>dmsappmz</code> (2 replicas in dev and SIT at time of writing)</td></tr>
+  </table>
+</section>
+
+<!-- ================================================================ -->
+<section id="what" data-group="Concepts" data-title="What it is &amp; why">
+  <h2 id="what-h">What the audit service is, and why it exists<a class="anc" href="#what">#</a></h2>
+  <p>Every business service in the platform (documents, sharing, permissions, signing…) needs a record of <b>who did what, to which resource, when, from where, and whether it worked</b>. The audit service is the single place where those records are kept.</p>
+  <p>The hard part is not storing the records — any database can do that. The hard part is <b>proving later that nobody changed or removed them</b>. A normal database table cannot prove that: anyone with write access can edit a row and nobody can tell. This service closes that gap. If anyone edits, deletes or re-orders a stored audit record afterwards, it becomes <b>mathematically detectable</b>.</p>
+
+  <div class="grid g3">
+    <div class="card"><h4>1 · Collect</h4><p>Services publish small JSON "audit events" to Kafka and continue immediately. Auditing is never in the user's request path.</p></div>
+    <div class="card"><h4>2 · Chain &amp; store</h4><p>The service filters events, links each one cryptographically to the previous one for the same tenant (a <span class="term" data-def="Each record stores the hash of the previous record, so changing or removing one breaks every link after it.">hash chain</span>), and stores them in MongoDB.</p></div>
+    <div class="card"><h4>3 · Notarise</h4><p>Every few seconds a background worker writes a single fingerprint (<span class="term" data-def="One hash that commits to every hash in a batch. Changing any one leaf changes the root.">Merkle root</span>) per batch into ImmuDB, an append-only, tamper-evident ledger outside MongoDB.</p></div>
+    <div class="card"><h4>4 · Search</h4><p>Auditors and admin screens search, export and correlate records through a REST API.</p></div>
+    <div class="card"><h4>5 · Verify</h4><p>Any record — or a whole time window — can be re-checked on demand. Tampering returns <code>409 TAMPER_DETECTED</code> and raises an alert on Kafka.</p></div>
+    <div class="card"><h4>6 · Dispose</h4><p>Records older than the retention period are deleted, and every deletion is itself recorded.</p></div>
+  </div>
+
+  <div class="callout purple"><b class="t">Analogy</b>
+  Think of a bank's paper ledger where every page carries a stamp computed from the page before it, and once an hour the stamp of the latest page is phoned to a notary who writes it in their own book. Tear out a page, change a number or swap two pages, and the stamps stop matching; rewrite the whole book, and it no longer matches what the notary wrote down.</div>
+
+  <div class="callout warn"><b class="t">Important: only fingerprints leave MongoDB</b>
+  ImmuDB receives hashes and sequence numbers only — never the audit content and never personal data. An append-only ledger cannot honour a GDPR erasure request, so it must not hold erasable data.</div>
+</section>
+
+<!-- ================================================================ -->
+<section id="big-picture" data-group="Concepts" data-title="Big picture (architecture)">
+  <h2>Big picture — architecture<a class="anc" href="#big-picture">#</a></h2>
+  <p>Click any box to jump to its section.</p>
+  <div class="diagram">
+  <svg viewBox="0 0 1000 540" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Audit service architecture">
+    <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#888"/></marker></defs>
+    <!-- producers -->
+    <a href="#event-contract"><rect class="box" x="16" y="60" width="170" height="64" rx="8"/><text x="101" y="87" text-anchor="middle" font-weight="600" font-size="13">Platform services</text><text x="101" y="106" text-anchor="middle" class="small">DMS, sharing, IAM…</text></a>
+    <a href="#signature-events"><rect class="box" x="16" y="150" width="170" height="56" rx="8"/><text x="101" y="174" text-anchor="middle" font-weight="600" font-size="13">Signing service</text><text x="101" y="192" text-anchor="middle" class="small">signature events</text></a>
+    <a href="#api"><rect class="box" x="16" y="400" width="170" height="64" rx="8"/><text x="101" y="427" text-anchor="middle" font-weight="600" font-size="13">Admin UI / auditors</text><text x="101" y="446" text-anchor="middle" class="small">HTTP clients</text></a>
+    <!-- kafka -->
+    <a href="#kafka"><rect class="box k" x="226" y="40" width="210" height="250" rx="10"/><text x="331" y="62" text-anchor="middle" font-weight="700" font-size="14">Kafka</text>
+      <text x="238" y="90" font-size="11.5">teamsync.audit.events</text>
+      <text x="238" y="112" font-size="11.5">teamsync.signed.signature-</text><text x="238" y="126" font-size="11.5">  audit-events</text>
+      <text x="238" y="152" font-size="11.5">teamsync.audit.tamper-alerts</text>
+      <text x="238" y="176" font-size="11.5">&lt;topic&gt;.dlt (dead letters)</text>
+      <text x="238" y="210" class="small">group id: audit-service</text>
+      <text x="238" y="226" class="small">manual ack · batch listeners</text>
+      <text x="238" y="242" class="small">500 records / poll (audit topic)</text></a>
+    <!-- service frame -->
+    <rect class="frame" x="470" y="20" width="290" height="500" rx="12"/>
+    <text x="615" y="40" text-anchor="middle" font-weight="700" font-size="13" fill="currentColor">audit-service pod (×N replicas)</text>
+    <a href="#ingest"><rect class="box a" x="488" y="56" width="254" height="54" rx="8"/><text x="615" y="79" text-anchor="middle" font-weight="600" font-size="12.5">AuditEventKafkaConsumer</text><text x="615" y="97" text-anchor="middle" class="small">filter → dedup → chain → Merkle → store</text></a>
+    <a href="#signature-events"><rect class="box a" x="488" y="124" width="254" height="46" rx="8"/><text x="615" y="146" text-anchor="middle" font-weight="600" font-size="12.5">SignatureEventKafkaConsumer</text><text x="615" y="162" text-anchor="middle" class="small">translate → same pipeline</text></a>
+    <a href="#anchoring"><rect class="box i" x="488" y="196" width="254" height="50" rx="8"/><text x="615" y="217" text-anchor="middle" font-weight="600" font-size="12.5">AnchorWorker (every 10 s)</text><text x="615" y="235" text-anchor="middle" class="small">PENDING anchors → ImmuDB</text></a>
+    <a href="#retention"><rect class="box r" x="488" y="258" width="254" height="46" rx="8"/><text x="615" y="279" text-anchor="middle" font-weight="600" font-size="12.5">RetentionWorker (every 24 h)</text><text x="615" y="296" text-anchor="middle" class="small">delete rows older than 365 d</text></a>
+    <a href="#api"><rect class="box" x="488" y="330" width="254" height="64" rx="8"/><text x="615" y="352" text-anchor="middle" font-weight="600" font-size="12.5">REST API  /api/audit</text><text x="615" y="370" text-anchor="middle" class="small">/admin/* (search, stats, config, purge)</text><text x="615" y="385" text-anchor="middle" class="small">/verify/*, /proof, /audit-window …</text></a>
+    <a href="#immudb-conn"><rect class="box" x="488" y="410" width="254" height="46" rx="8"/><text x="615" y="431" text-anchor="middle" font-weight="600" font-size="12.5">ImmuDbAdapter + ImmuSessionGuard</text><text x="615" y="447" text-anchor="middle" class="small">verifiedSet / verifiedGet</text></a>
+    <a href="#observability"><rect class="box" x="488" y="466" width="254" height="40" rx="8"/><text x="615" y="491" text-anchor="middle" font-size="12" font-weight="600">Metrics · logs · OTel traces</text></a>
+    <!-- stores -->
+    <a href="#mongo"><rect class="box m" x="800" y="40" width="186" height="170" rx="10"/><text x="893" y="62" text-anchor="middle" font-weight="700" font-size="14">MongoDB</text>
+      <text x="812" y="86" font-size="11.5">audit_logs</text><text x="812" y="104" font-size="11.5">audit_chain_heads</text><text x="812" y="122" font-size="11.5">audit_anchors</text><text x="812" y="140" font-size="11.5">audit_configs</text><text x="812" y="158" font-size="11.5">purge_records</text><text x="812" y="176" font-size="11.5">tenant_audit_quotas</text><text x="812" y="198" class="small">system of record</text></a>
+    <a href="#redis"><rect class="box" x="800" y="232" width="186" height="50" rx="10"/><text x="893" y="254" text-anchor="middle" font-weight="700" font-size="13">Redis</text><text x="893" y="272" text-anchor="middle" class="small">tenant config cache (5 min)</text></a>
+    <a href="#immudb"><rect class="box i" x="800" y="300" width="186" height="74" rx="10"/><text x="893" y="324" text-anchor="middle" font-weight="700" font-size="14">ImmuDB</text><text x="893" y="343" text-anchor="middle" class="small">append-only ledger</text><text x="893" y="360" text-anchor="middle" class="small">Merkle roots only, no PII</text></a>
+    <a href="#observability"><rect class="box" x="800" y="456" width="186" height="50" rx="10"/><text x="893" y="478" text-anchor="middle" font-weight="700" font-size="13">Elastic APM / Kibana</text><text x="893" y="495" text-anchor="middle" class="small">traces, logs, k8s metrics</text></a>
+    <!-- arrows -->
+    <path class="ln" d="M186,92 L226,92" marker-end="url(#arr)"/>
+    <path class="ln" d="M186,178 L226,130" marker-end="url(#arr)"/>
+    <path class="ln" d="M436,86 L488,83" marker-end="url(#arr)"/>
+    <path class="ln" d="M436,120 L488,147" marker-end="url(#arr)"/>
+    <path class="ln" d="M615,124 L615,112" marker-end="url(#arr)"/>
+    <path class="ln" d="M742,83 L800,100" marker-end="url(#arr)"/><text x="748" y="78" class="lbl">rows, head,</text><text x="748" y="90" class="lbl">anchors</text>
+    <path class="ln d" d="M742,96 C770,200 770,240 800,257" marker-end="url(#arr)"/>
+    <path class="ln" d="M742,212 L800,170" marker-end="url(#arr)"/>
+    <path class="ln" d="M742,230 L800,330" marker-end="url(#arr)"/>
+    <path class="ln" d="M742,280 L800,190" marker-end="url(#arr)"/>
+    <path class="ln" d="M742,355 L800,200" marker-end="url(#arr)"/>
+    <path class="ln" d="M742,433 L800,350" marker-end="url(#arr)"/>
+    <path class="ln" d="M186,432 L488,362" marker-end="url(#arr)"/>
+    <path class="ln d bad" d="M488,232 C450,232 450,156 436,152" marker-end="url(#arr)"/><text x="440" y="250" class="lbl">tamper alert</text>
+    <path class="ln d" d="M488,345 C420,345 420,96 436,96" marker-end="url(#arr)"/><text x="372" y="330" class="lbl">self-audit</text>
+    <path class="ln d" d="M742,486 L800,481" marker-end="url(#arr)"/>
+  </svg>
+  </div>
+  <p class="small">Solid arrows: main data flow. Dashed: cache lookups, alerts and self-audit events. The service is stateless apart from what it keeps in MongoDB (and two small in-memory caches noted in <a href="#known-issues">Known issues</a>), so any replica can serve any request.</p>
+
+  <h3 id="design-rules">The design rules that shape everything<a class="anc" href="#design-rules">#</a></h3>
+  <ol>
+    <li><b>Callers never wait for auditing.</b> They publish to Kafka and return. Kafka buffers events if the audit service is slow or down.</li>
+    <li><b>Ingest never blocks on ImmuDB.</b> Rows are stored in MongoDB first and an anchor is saved as <code>PENDING</code>. Notarisation happens later. An ImmuDB outage should cost only notarisation <i>latency</i>, not audit data. (See <a href="#ki-startup">the start-up gap</a> for the one case where this does not hold today.)</li>
+    <li><b>The Kafka offset moves only after the data is durable.</b> Manual acknowledgement; failures retry with backoff and finally go to a dead-letter topic. Events are never silently skipped for infrastructure reasons.</li>
+    <li><b>The event id is the MongoDB <code>_id</code>.</b> Re-delivered events are detected by asking MongoDB which ids already exist — deduplication is free and exact.</li>
+    <li><b>Rows are written before the chain head moves.</b> A crash in between leaves a head that can be repaired from the rows; the reverse order would leave an unrecoverable hole.</li>
+    <li><b>All cryptography lives in plain Java</b> (<code>HashChainComputer</code>, <code>MerkleTree</code>) with no framework dependencies, so it can be read and tested in isolation.</li>
+  </ol>
+</section>
+
+<!-- ================================================================ -->
+<section id="three-layers" data-group="Concepts" data-title="Three layers of proof">
+  <h2>The three layers of tamper evidence<a class="anc" href="#three-layers">#</a></h2>
+  <table>
+    <tr><th>Layer</th><th>What is stored</th><th>Proves</th><th>Alone, it misses…</th></tr>
+    <tr><td><b>1 · Row hash</b></td><td>Each row stores a SHA-256 over its <i>entire</i> content plus the previous row's hash (<code>hashChain</code>)</td><td>The row was not edited</td><td>A row that was deleted entirely</td></tr>
+    <tr><td><b>2 · Hash chain</b></td><td>Each row stores <code>prevHash</code> (previous row's hash) and <code>chainSeq</code> (1, 2, 3… per tenant)</td><td>No row was removed, inserted or re-ordered</td><td>Someone rewriting the <i>whole</i> chain consistently</td></tr>
+    <tr><td><b>3 · Merkle anchor</b></td><td>One Merkle root per batch written to ImmuDB, an append-only ledger outside MongoDB</td><td>The batch existed in this exact form at that time — proven by a party other than MongoDB</td><td>— (outermost layer)</td></tr>
+  </table>
+  <p>All three are needed. Row hashes alone miss deletions; a chain alone can be rebuilt from scratch by someone with database access; the external ledger is what makes a wholesale rewrite detectable.</p>
+
+  <h3 id="chain-demo">Try it: a live hash chain<a class="anc" href="#chain-demo">#</a></h3>
+  <div class="demo" id="chainDemo">
+    <h4>Edit any row's action, or delete a row, and watch verification react</h4>
+    <p class="small">Uses real SHA-256 and the same length-prefixed format as the service (<code>prevHash|v2|name:len:value|…</code>), simplified to six fields. Each row's <b>stored hash</b> was computed when it was "ingested"; the <b>recomputed hash</b> is what a verifier calculates now.</p>
+    <div id="chainRows"></div>
+    <div class="kbdrow"><button class="btn" id="chainReset">Reset</button><button class="btn" id="chainAdd">Ingest another row</button></div>
+    <div id="chainResult" class="result ok"></div>
+  </div>
+  <details><summary>Why does changing row 2 also break row 3?</summary><div class="in">
+    <p>It doesn't change row 3's content — row 3 still recomputes to its own stored hash. What breaks is the <b>link</b>: row 3 recorded the <i>old</i> hash of row 2 as its <code>prevHash</code>. To hide the edit an attacker would have to recompute row 2, then row 3, then every later row — and the result would no longer match the Merkle roots already notarised in ImmuDB. That is the job of layer 3.</p>
+  </div></details>
+</section>
+
+<!-- ================================================================ -->
+<section id="lifecycle" data-group="Concepts" data-title="Life of one event">
+  <h2>The life of one audit event<a class="anc" href="#lifecycle">#</a></h2>
+  <p>Click a step (or use the buttons) to follow a single event from the user's click to a notarised, verifiable record.</p>
+  <div class="stepper" id="lifeStepper">
+    <ol class="steps"></ol>
+    <div class="stepbody"></div>
+  </div>
+  <div class="kbdrow" style="margin-top:8px"><button class="btn" data-step="-1">◀ Previous</button><button class="btn primary" data-step="1">Next ▶</button></div>
+</section>
+
+<!-- ================================================================ -->
+<section id="glossary" data-group="Concepts" data-title="Glossary">
+  <h2>Glossary<a class="anc" href="#glossary">#</a></h2>
+  <table id="glossTable">
+    <tr><th>Term</th><th>Meaning</th></tr>
+    <tr><td>Audit event</td><td>The JSON message a service publishes to Kafka (<code>AuditEvent</code>). See <a href="#event-contract">Event contract</a>.</td></tr>
+    <tr><td>Audit log / row</td><td>A stored record in MongoDB collection <code>audit_logs</code> (<code>AuditLog</code>). One per admitted event.</td></tr>
+    <tr><td>Tenant</td><td>A customer organisation. Each tenant has its own independent chain. Events without a tenant go into a platform chain keyed <code>__platform__</code>.</td></tr>
+    <tr><td><code>chainSeq</code></td><td>The row's position in its tenant's chain: 1, 2, 3… with no gaps or repeats when healthy.</td></tr>
+    <tr><td><code>hashChain</code></td><td>SHA-256 of (<code>prevHash</code> + version + the row's full canonical content). The row's own fingerprint.</td></tr>
+    <tr><td><code>prevHash</code></td><td>The previous row's <code>hashChain</code> (or the literal <code>GENESIS</code> for the first row).</td></tr>
+    <tr><td>Chain head</td><td>Per-tenant pointer to the latest position and hash (<code>audit_chain_heads</code>). The next batch continues from it.</td></tr>
+    <tr><td>Canonical payload</td><td>The exact string that is hashed: every content field, length-prefixed, with map keys sorted. See <a href="#hashing">Hashing details</a>.</td></tr>
+    <tr><td>Merkle tree / root</td><td>A tree of hashes over one batch's rows; the root commits to all of them. Each row stores a short sibling path (<code>merkleProof</code>) to prove it is inside.</td></tr>
+    <tr><td>Anchor</td><td>Record in <code>audit_anchors</code>: tenant, <code>fromSeq</code>–<code>toSeq</code>, Merkle root, status. PENDING → ANCHORED.</td></tr>
+    <tr><td>Notarise</td><td>Write an anchor's root into ImmuDB with <code>verifiedSet</code>, which returns a cryptographic proof that the write happened.</td></tr>
+    <tr><td>Coalescing</td><td>Combining several contiguous PENDING anchors into one ImmuDB entry (a "root of roots") to save ledger writes.</td></tr>
+    <tr><td>ImmuDB</td><td>An open-source append-only, tamper-evident database. Every read and write can be checked with a proof against the server's state.</td></tr>
+    <tr><td>Fork</td><td>Two or more rows with the same <code>chainSeq</code> for one tenant — the chain split. Caused by concurrent writers. See <a href="#ki-forks">Known issues</a>.</td></tr>
+    <tr><td>Anchor gap</td><td>Chain positions that have rows but no anchor covering them, so they can never be notarised.</td></tr>
+    <tr><td>DLT</td><td>Dead-letter topic (<code>&lt;topic&gt;.dlt</code>): where a batch goes after all retries fail, so it is not lost.</td></tr>
+    <tr><td>High-value gate</td><td>The configurable filter that decides which events are worth storing. See <a href="#admission">What gets stored</a>.</td></tr>
+    <tr><td>Self-audit</td><td>Audit events the service publishes about its own sensitive operations (config changes, purges).</td></tr>
+    <tr><td>Degraded mode</td><td>Running without an ImmuDB connection: records still stored, anchors stay PENDING.</td></tr>
+  </table>
+</section>
+
+<!-- ================================================================ -->
+<section id="event-contract" data-group="Input" data-title="Event contract (Kafka message)">
+  <h2>Event contract — what producers send<a class="anc" href="#event-contract">#</a></h2>
+  <p>Producers publish <code>com.teamsync.contracts.event.AuditEvent</code> as JSON to <code>teamsync.audit.events</code>. The recommended Kafka message key is the <code>tenantId</code> (keeps one tenant's events on one partition — see <a href="#ki-forks">why this matters</a>).</p>
+  <table>
+    <tr><th>Field</th><th>Type</th><th>Required?</th><th>Meaning / notes</th></tr>
+    <tr><td><code>eventId</code></td><td>String</td><td><b>Yes</b></td><td>Globally unique id. Becomes the MongoDB <code>_id</code>. Events with a null id are skipped with a warning (<code>Received null or invalid audit event</code>).</td></tr>
+    <tr><td><code>tenantId</code></td><td>String</td><td>Expected</td><td>Selects the tenant chain and tenant config. If null, the event goes to the <code>__platform__</code> chain and the tenant toggle is skipped.</td></tr>
+    <tr><td><code>driveId</code></td><td>String</td><td>No</td><td>Drive / workspace context</td></tr>
+    <tr><td><code>userId</code>, <code>userName</code></td><td>String</td><td>Expected</td><td>Who acted</td></tr>
+    <tr><td><code>action</code></td><td>String</td><td><b>Yes</b></td><td>e.g. <code>CREATE</code>, <code>READ</code>, <code>UPDATE</code>, <code>DELETE</code>, <code>SHARE</code>, <code>DOWNLOAD</code>, <code>UPLOAD</code>, <code>LOGIN</code>, <code>LOGOUT</code>, <code>PERMISSION_CHANGE</code>, <code>SIGNATURE_*</code></td></tr>
+    <tr><td><code>resourceType</code>, <code>resourceId</code>, <code>resourceName</code></td><td>String</td><td>Expected</td><td>What was acted on (e.g. <code>DOCUMENT</code>, <code>FOLDER</code>)</td></tr>
+    <tr><td><code>before</code>, <code>after</code></td><td>Map&lt;String,Object&gt;</td><td>No</td><td>State diff. Fully covered by the hash (nested maps/lists too).</td></tr>
+    <tr><td><code>ipAddress</code>, <code>userAgent</code>, <code>sessionId</code></td><td>String</td><td>No</td><td>Where from. Covered by the hash.</td></tr>
+    <tr><td><code>requestId</code></td><td>String</td><td>No</td><td>HTTP request correlation id (used by <code>/admin/correlate</code> type REQUEST)</td></tr>
+    <tr><td><code>outcome</code></td><td>String</td><td><b>Yes</b></td><td><code>SUCCESS</code> · <code>FAILURE</code> · <code>DENIED</code></td></tr>
+    <tr><td><code>failureReason</code></td><td>String</td><td>No</td><td>Why it failed / was denied</td></tr>
+    <tr><td><code>piiAccessed</code>, <code>sensitiveDataAccessed</code></td><td>boolean</td><td>No</td><td>Flags; <code>piiAccessedOnly</code> search filter uses the first</td></tr>
+    <tr><td><code>dataClassification</code></td><td>String</td><td>No</td><td>e.g. CONFIDENTIAL</td></tr>
+    <tr><td><code>timestamp</code></td><td>Instant (ISO-8601)</td><td><b>Strongly expected</b></td><td>When it happened. Stored as <code>eventTime</code>, <b>truncated to milliseconds before hashing</b> (MongoDB stores millisecond precision; a nanosecond value would otherwise fail verification). A null timestamp is accepted but see <a href="#edge-cases">edge cases</a>.</td></tr>
+  </table>
+  <details><summary>Example message</summary><div class="in">
+<pre><code>{
+  "eventId": "3f8b1c9e-6a1d-4c47-9a3e-2b7d0f5e9a11",
+  "tenantId": "6a7d674748acf1607baa87af",
+  "driveId": "drv-42",
+  "userId": "u-1001",
+  "userName": "Asha Verma",
+  "action": "DELETE",
+  "resourceType": "DOCUMENT",
+  "resourceId": "doc-778",
+  "resourceName": "Q3-contract.pdf",
+  "before": { "status": "ACTIVE" },
+  "after":  { "status": "DELETED" },
+  "ipAddress": "10.6.12.40",
+  "userAgent": "Mozilla/5.0 …",
+  "sessionId": "s-91f2",
+  "requestId": "req-5521",
+  "outcome": "SUCCESS",
+  "failureReason": null,
+  "piiAccessed": false,
+  "sensitiveDataAccessed": true,
+  "dataClassification": "CONFIDENTIAL",
+  "timestamp": "2026-12-09T10:15:30.123Z"
+}</code></pre></div></details>
+
+  <h3 id="signature-events">Signature events (second topic)<a class="anc" href="#signature-events">#</a></h3>
+  <p>The signing service publishes <code>SignatureAuditEvent</code> to <code>teamsync.signed.signature-audit-events</code>. <code>SignatureEventKafkaConsumer</code> translates each one into a normal <code>AuditEvent</code> and calls the <b>same</b> ingest code — same chain, hashing, anchoring and dead-lettering. There is no separate signature pipeline any more.</p>
+  <table>
+    <tr><th>SignatureAuditEvent field</th><th>Becomes AuditEvent field</th></tr>
+    <tr><td><code>eventId</code>, <code>tenantId</code>, <code>ipAddress</code>, <code>userAgent</code>, <code>sessionId</code>, <code>timestamp</code></td><td>same name</td></tr>
+    <tr><td><code>actorId</code> / <code>actorName</code></td><td><code>userId</code> / <code>userName</code></td></tr>
+    <tr><td><code>eventType</code></td><td><code>action = "SIGNATURE_" + eventType</code></td></tr>
+    <tr><td>(constant)</td><td><code>resourceType = "SIGNATURE_REQUEST"</code></td></tr>
+    <tr><td><code>requestId</code> (the signature request)</td><td><code>resourceId</code> (HTTP <code>requestId</code> is left null)</td></tr>
+    <tr><td><code>description</code></td><td><code>resourceName</code>; also <code>failureReason</code> when the outcome is not SUCCESS</td></tr>
+    <tr><td><code>documentId</code>, <code>actorType</code>, <code>actorEmail</code>, <code>eventType</code>, <code>metadata</code></td><td>packed into <code>after</code> (<code>documentId</code>, <code>actorType</code>, <code>actorEmail</code>, <code>signatureEventType</code>, <code>metadata</code>)</td></tr>
+    <tr><td><code>eventType = INVALID_ACCESS_ATTEMPT</code></td><td><code>outcome = DENIED</code></td></tr>
+    <tr><td><code>eventType = NOTIFICATION_FAILED</code></td><td><code>outcome = FAILURE</code></td></tr>
+    <tr><td>any other <code>eventType</code></td><td><code>outcome = SUCCESS</code></td></tr>
+  </table>
+  <div class="callout warn"><b class="t">Note</b>The signature consumer runs as its <b>own listener thread</b>. So each pod has two independent writers (audit topic + signature topic) that can write to the same tenant chain at the same time. This is one of the causes of chain forks — see <a href="#ki-forks">Known issues</a>.</div>
+</section>
+
+<!-- ================================================================ -->
+<section id="kafka" data-group="Input" data-title="Kafka (topics, retries, DLT)">
+  <h2>Kafka — topics, consumers, retries and dead letters<a class="anc" href="#kafka">#</a></h2>
+  <h3 id="topics">Topics<a class="anc" href="#topics">#</a></h3>
+  <table>
+    <tr><th>Topic</th><th>Direction</th><th>Key</th><th>Purpose</th></tr>
+    <tr><td><code>teamsync.audit.events</code></td><td>consume + produce</td><td>tenantId</td><td>Main ingest. The service also publishes its own self-audit events here (<code>AUDIT_CONFIG_UPDATED</code>, <code>AUDIT_PURGE_EXECUTED</code>), which then flow back through ingest like any other event.</td></tr>
+    <tr><td><code>teamsync.signed.signature-audit-events</code></td><td>consume</td><td>—</td><td>Signature workflow events</td></tr>
+    <tr><td><code>teamsync.audit.tamper-alerts</code></td><td>produce</td><td>tenantId</td><td>Raised when ImmuDB cannot prove a write during anchoring. <b>Alert on any message here.</b></td></tr>
+    <tr><td><code>teamsync.audit.events.dlt</code>, <code>teamsync.signed.signature-audit-events.dlt</code></td><td>produce</td><td>original</td><td>Batches that failed all retries (original payload preserved; undeserialisable payloads byte-for-byte)</td></tr>
+  </table>
+
+  <h3 id="consumer-settings">Consumer settings<a class="anc" href="#consumer-settings">#</a></h3>
+  <table>
+    <tr><th>Setting</th><th>Audit topic</th><th>Signature topic</th><th>Why</th></tr>
+    <tr><td>Consumer group</td><td colspan="2"><code>audit-service</code> (both listeners share it)</td><td>Partitions are spread across pods</td></tr>
+    <tr><td>Listener type</td><td colspan="2">Batch listener, <code>AckMode.MANUAL</code></td><td>Offset commits only after the batch is stored</td></tr>
+    <tr><td><code>max.poll.records</code></td><td><b>500</b></td><td>100</td><td>Bigger polls amortise the single bulk write</td></tr>
+    <tr><td><code>max.poll.interval.ms</code></td><td>5 min</td><td>default</td><td>Must exceed the retry window (~3.4 min)</td></tr>
+    <tr><td><code>auto.offset.reset</code></td><td colspan="2"><code>earliest</code></td><td>A new group starts from the beginning</td></tr>
+    <tr><td><code>enable.auto.commit</code></td><td colspan="2"><code>false</code></td><td>Manual ack</td></tr>
+    <tr><td><code>isolation.level</code></td><td colspan="2"><code>read_committed</code></td><td>Ignore aborted transactional writes</td></tr>
+    <tr><td>Concurrency</td><td colspan="2"><code>KAFKA_LISTENER_CONCURRENCY</code>, default <b>1</b> thread per listener</td><td>Total writers per pod = 2 × concurrency</td></tr>
+    <tr><td>Deserialiser</td><td colspan="2">Jackson JSON wrapped in <code>ErrorHandlingDeserializer</code>; trusted package <code>com.teamsync.contracts.event</code></td><td>Poison messages go to the DLT instead of crashing the consumer</td></tr>
+  </table>
+
+  <h3 id="retries">Retries and the dead-letter topic<a class="anc" href="#retries">#</a></h3>
+  <p>If processing a batch throws (MongoDB down, concurrent-writer conflict, bug…), Spring Kafka's <code>DefaultErrorHandler</code> re-delivers the batch with exponential backoff: <b>initial 500 ms, ×3, capped at 30 s, 10 attempts</b>. After the last attempt the whole batch is published to <code>&lt;topic&gt;.dlt</code> (producer: <code>acks=all</code>, idempotent, lz4) and the offset moves on.</p>
+  <table id="backoffTable"><tr><th>Attempt</th><th>Wait before retry</th><th>Cumulative</th></tr></table>
+  <div class="callout"><b class="t">Why so patient?</b>A batch listener dead-letters the <i>whole</i> poll (up to 500 events). The window is long enough to ride out an ordinary MongoDB restart instead of dumping hundreds of events into the DLT over a blip — and short enough to stay under <code>max.poll.interval.ms</code> (5 min), beyond which Kafka would rebalance.</div>
+  <div class="callout warn"><b class="t">DLT has no automatic replay</b>Nothing in this service reads the DLT. Messages there must be inspected and re-published by an operator. Monitor the DLT topics.</div>
+
+  <h3 id="kafka-security">Transport security (mTLS)<a class="anc" href="#kafka-security">#</a></h3>
+  <p>PLAINTEXT by default. Set <code>APP_KAFKA_SECURITY_PROTOCOL=SSL</code> plus <code>APP_KAFKA_SSL_KEYSTORE_LOCATION</code> / <code>_PASSWORD</code> / <code>_TYPE</code> (PKCS12), <code>APP_KAFKA_SSL_KEY_PASSWORD</code>, <code>APP_KAFKA_SSL_TRUSTSTORE_LOCATION</code> / <code>_PASSWORD</code> / <code>_TYPE</code>. Paths are plain file paths (a leading <code>file:</code> is tolerated). All four clients (two consumers, two DLT producers) use the same certificate. Keep <code>APP_KAFKA_SSL_ENDPOINT_IDENTIFICATION_ALGORITHM=https</code> — blanking it disables man-in-the-middle protection.</p>
+</section>
+
+<!-- ================================================================ -->
+<section id="ingest" data-group="Write path" data-title="Ingest — the 4 passes">
+  <h2>The write path — one Kafka poll in four passes<a class="anc" href="#ingest">#</a></h2>
+  <p>Code: <code>AuditEventKafkaConsumer.handleAuditEvents()</code>. One call handles one poll (up to 500 events) for possibly many tenants.</p>
+  <div class="stepper" id="ingestStepper">
+    <ol class="steps"></ol>
+    <div class="stepbody"></div>
+  </div>
+  <div class="kbdrow" style="margin-top:8px"><button class="btn" data-step="-1">◀ Previous</button><button class="btn primary" data-step="1">Next ▶</button></div>
+
+  <h3 id="head-repair">Head repair ("behind stored rows")<a class="anc" href="#head-repair">#</a></h3>
+  <p>Before chaining, <code>resolveHead()</code> reads the tenant's head <i>and</i> the row with the highest <code>chainSeq</code>. If the row is ahead of the head, a previous batch inserted rows but did not move the head (crash, or a concurrent writer). The service adopts the row's hash and position, logs</p>
+<pre><code>WARN Chain head for tenant {t} is behind stored rows (head seq=N, row seq=M); repairing from the row — a previous batch stored events but did not advance the head</code></pre>
+  <p>and compare-and-sets the head forward. Without this the chain would appear to rewind and reuse positions.</p>
+
+  <h3 id="cas">Compare-and-set on the head ("Concurrent writer detected")<a class="anc" href="#cas">#</a></h3>
+  <p><code>compareAndAdvance</code> updates <code>audit_chain_heads</code> only if both the stored hash and seq still equal what this batch read (first write per tenant: insert, where a duplicate key means someone else won). If it loses:</p>
+<pre><code>IllegalStateException: Concurrent writer detected on the audit chain for tenant {t} (expected head seq N); refusing to extend a chain another consumer is advancing</code></pre>
+  <p>The batch fails and Kafka retries it. On retry, Pass 2 finds the rows already stored and skips them. <b>Consequence:</b> the losing batch's rows stay where they were written and its anchor is never saved — see <a href="#ki-forks">forks and anchor gaps</a>.</p>
+
+  <h3 id="quota">Tenant storage quota (advisory)<a class="anc" href="#quota">#</a></h3>
+  <p>After a successful batch, the estimated bytes per tenant (500 bytes base + string field lengths + map sizes) are added to <code>tenant_audit_quotas.usedBytes</code> with one atomic <code>$inc</code>. A new tenant gets <code>capBytes = -1</code> (<b>unlimited</b>) and policy <code>ROLL_OLDEST</code>. If a cap is set and exceeded, the service logs <code>Audit cap exceeded … stored anyway</code> and increments <code>audit.events.quota_exceeded</code> — <b>it never drops an event because of a quota</b>. Nothing inside this service ever sets a cap; it would come from an external add-on purchase listener.</p>
+</section>
+
+<!-- ================================================================ -->
+<section id="admission" data-group="Write path" data-title="What gets stored (filter)">
+  <h2>What gets stored — the admission gate<a class="anc" href="#admission">#</a></h2>
+  <p>Code: <code>AuditEventKafkaConsumer.admit()</code>. Two layers in this order:</p>
+  <ol>
+    <li><b>Tenant toggle (authoritative).</b> If the tenant's config has auditing switched off, or this specific action switched off, the event is dropped (<code>audit.events.dropped{reason=tenant_disabled}</code>). There is no mandatory-action override. Tenants without a config document have everything on.</li>
+    <li><b>High-value gate.</b> Stored if <i>any</i> is true: action is in the configured allow-list (<code>DELETE</code>, <code>PERMISSION_CHANGE</code>, <code>SHARE</code>); action is in the compiled-in list <code>HIGH_VALUE_ACTIONS</code>; outcome is FAILURE and <code>include-failures</code>; outcome is DENIED and <code>include-denied</code>; outcome is SUCCESS and <code>include-success</code>; resource type is in <code>always-track-resource-types</code>. Otherwise dropped (<code>reason=not_high_value</code>).</li>
+  </ol>
+  <div class="callout warn"><b class="t">In practice almost everything is stored</b>All three outcome flags default to <code>true</code>, so every event with outcome SUCCESS, FAILURE or DENIED passes the high-value gate. Only the tenant toggle (or an unusual outcome value) drops events. Tightening means setting the outcome flags to <code>false</code>.</div>
+
+  <div class="demo" id="admitDemo">
+    <h4>Admission simulator</h4>
+    <div class="grid g3">
+      <label>Has tenantId? <select id="ad_tenant"><option value="1">yes</option><option value="0">no (platform chain)</option></select></label>
+      <label>Tenant auditing enabled? <select id="ad_master"><option value="1">yes</option><option value="0">no</option></select></label>
+      <label>Toggle for this action <select id="ad_toggle"><option value="unset">not set (= on)</option><option value="on">on</option><option value="off">off</option></select></label>
+      <label>Action <select id="ad_action"><option>DELETE</option><option>SHARE</option><option>PERMISSION_CHANGE</option><option>READ</option><option>UPDATE</option><option>LOGIN</option><option>SIGNATURE_DOCUMENT_SIGNED</option></select></label>
+      <label>Outcome <select id="ad_outcome"><option>SUCCESS</option><option>FAILURE</option><option>DENIED</option><option value="OTHER">other / null</option></select></label>
+      <label>include-success <select id="ad_isucc"><option value="1">true (default)</option><option value="0">false</option></select></label>
+      <label>include-failures <select id="ad_ifail"><option value="1">true (default)</option><option value="0">false</option></select></label>
+      <label>include-denied <select id="ad_iden"><option value="1">true (default)</option><option value="0">false</option></select></label>
+    </div>
+    <ul class="trace" id="ad_trace"></ul>
+    <div class="result" id="ad_result"></div>
+  </div>
+
+  <h3 id="accounting">Accounting invariant<a class="anc" href="#accounting">#</a></h3>
+  <p><code>audit.events.received = persisted + duplicate + dropped(tenant_disabled) + dropped(not_high_value)</code> — with one exception: events with a null <code>eventId</code> are counted as received but in none of the other counters.</p>
+</section>
+
+<!-- ================================================================ -->
+<section id="hashing" data-group="Write path" data-title="Hashing details">
+  <h2>Hashing details<a class="anc" href="#hashing">#</a></h2>
+  <h3 id="v2">Version 2 (current) — full payload<a class="anc" href="#v2">#</a></h3>
+<pre><code>hashChain = SHA-256( prevHash + "|" + "v2" + "|" + canonicalPayload(row) )   → lowercase hex</code></pre>
+  <p><code>canonicalPayload</code> appends each field as <code>name:length:value|</code> (null → <code>name:~|</code>) in this fixed order:</p>
+  <p><code>id, tenantId, driveId, userId, userName, action, resourceType, resourceId, resourceName, ipAddress, userAgent, sessionId, requestId, outcome, failureReason, dataClassification, piiAccessed, sensitiveDataAccessed, eventTime, before, after</code></p>
+  <ul>
+    <li><b>Length-prefixing</b> means no value can fake a field boundary by containing <code>|</code>.</li>
+    <li><code>before</code>/<code>after</code> maps are rendered recursively with <b>keys sorted</b> (<code>{len:key=value;…}</code>, lists <code>[…;]</code>), so equal data always hashes equally regardless of JSON key order.</li>
+    <li>The version tag is inside the digest, so a v1 and a v2 hash of the same row can never collide.</li>
+    <li><b>Excluded on purpose:</b> proof metadata (<code>hashChain</code>, <code>prevHash</code>, <code>chainSeq</code>, <code>merkleRoot</code>, <code>merkleProof</code>, <code>hashVersion</code>) — it describes the proof, not the event.</li>
+    <li><code>prevHash</code> of the very first row of a tenant is the literal string <code>GENESIS</code>.</li>
+  </ul>
+  <h3 id="v1">Version 1 (legacy rows)<a class="anc" href="#v1">#</a></h3>
+  <p>Older rows hashed only 8 fields: <code>SHA-256(prevHash | eventId|tenantId|userId|action|resourceType|resourceId|outcome|eventTime)</code>. Each row stores <code>hashVersion</code>, and <code>HashChainComputer.recompute()</code> dispatches on it, so old rows stay verifiable instead of raising false tamper alerts.</p>
+  <h3 id="chain-status">Chain verification results<a class="anc" href="#chain-status">#</a></h3>
+  <table>
+    <tr><th>Status</th><th>Meaning</th><th>Severity rank</th></tr>
+    <tr><td><span class="pill ok">INTACT</span></td><td>Every row recomputes, links to its predecessor, no position missing</td><td>0</td></tr>
+    <tr><td><span class="pill">UNVERIFIABLE</span></td><td>Rows predate <code>chainSeq</code>/<code>prevHash</code>; continuity cannot be judged</td><td>1</td></tr>
+    <tr><td><span class="pill warn">BROKEN_LINK</span></td><td>A row's <code>prevHash</code> is not the previous row's hash</td><td>2</td></tr>
+    <tr><td><span class="pill warn">GAP</span></td><td>Expected <code>chainSeq</code> N+1 but found something else (deleted rows — <b>or a fork</b>, where the same position appears twice)</td><td>3</td></tr>
+    <tr><td><span class="pill bad">TAMPERED</span></td><td>Row content does not match its stored hash</td><td>4</td></tr>
+  </table>
+</section>
+
+<!-- ================================================================ -->
+<section id="mongo" data-group="Storage" data-title="MongoDB collections">
+  <h2>MongoDB — the system of record<a class="anc" href="#mongo">#</a></h2>
+  <p>URI from <code>MONGODB_URI</code> (default <code>mongodb://localhost:27017/teamsync_audit</code>). Indexes are created automatically at start-up (<code>spring.mongodb.auto-index-creation=true</code>). Database names seen in environments: <code>auditdb</code> (dev), <code>audit-servicedb</code> (SIT).</p>
+  <div class="tabs" data-tabs="mongoTabs">
+    <button class="on">audit_logs</button><button>audit_chain_heads</button><button>audit_anchors</button><button>audit_configs</button><button>purge_records</button><button>tenant_audit_quotas</button>
+  </div>
+  <div id="mongoTabs">
+    <div class="tabpane on">
+      <p>One document per stored event. <code>_id</code> = <code>eventId</code>.</p>
+      <table>
+        <tr><th>Field group</th><th>Fields</th></tr>
+        <tr><td>Event content</td><td><code>tenantId, driveId, userId, userName, action, resourceType, resourceId, resourceName, before, after, ipAddress, userAgent, sessionId, requestId, outcome, failureReason, piiAccessed, sensitiveDataAccessed, dataClassification, eventTime</code></td></tr>
+        <tr><td>Chain &amp; proof</td><td><code>hashChain, prevHash, chainSeq, hashVersion, merkleRoot, merkleProof[]</code> (sibling path entries look like <code>L:&lt;hex&gt;</code> / <code>R:&lt;hex&gt;</code>)</td></tr>
+        <tr><td>Legacy (old signature rows)</td><td><code>signatureRequestId, signatureEventType, signatureActorType, signatureActorEmail, metadata, eventId, timestamp</code></td></tr>
+      </table>
+      <p><b>Indexes:</b> <code>tenant_user_idx {tenantId,userId}</code> · <code>tenant_resource_idx {tenantId,resourceType,resourceId}</code> · <code>tenant_resource_time_idx {…, eventTime}</code> · <code>tenant_action_idx</code> · <code>tenant_time_idx {tenantId,eventTime:-1}</code> · <code>created_idx {eventTime:-1}</code> · <code>tenant_chainseq_idx {tenantId,chainSeq:-1}</code> <span class="pill bad">not unique</span> · <code>tenant_session_idx</code> · <code>tenant_request_idx</code> · <code>tenant_outcome_idx</code></p>
+    </div>
+    <div class="tabpane"><p>One document per tenant (<code>_id</code> = tenantId, or <code>__platform__</code>): <code>headHash</code>, <code>seq</code>, <code>updatedAt</code>. The tip of the chain; the next batch continues from here. Also the list the retention worker walks to find tenants.</p></div>
+    <div class="tabpane"><p>One document per tenant per batch.</p>
+      <table><tr><th>Field</th><th>Meaning</th></tr>
+      <tr><td><code>anchorId</code></td><td>UUID</td></tr><tr><td><code>tenantId</code>, <code>fromSeq</code>, <code>toSeq</code></td><td>Chain range covered</td></tr>
+      <tr><td><code>merkleRoot</code></td><td>Root over that range's <code>hashChain</code>s</td></tr>
+      <tr><td><code>status</code></td><td><code>PENDING</code> or <code>ANCHORED</code> (there is no FAILED value)</td></tr>
+      <tr><td><code>immudbTxId</code>, <code>anchoredAt</code></td><td>Set when notarised</td></tr>
+      <tr><td><code>lastError</code></td><td>Last notarisation error; set while still PENDING</td></tr>
+      <tr><td><code>coveredByKey</code>, <code>rootOfRoots</code>, <code>memberProof[]</code></td><td>Set when notarised as part of a coalesced entry</td></tr>
+      <tr><td><code>createdAt</code></td><td>When the batch was stored (worker drains oldest first)</td></tr></table>
+      <p><b>Indexes:</b> <code>status_created_idx {status,createdAt}</code>, <code>tenant_range_idx {tenantId,fromSeq,toSeq}</code>.</p></div>
+    <div class="tabpane"><p>Per-tenant audit settings: <code>tenantId</code> (unique), <code>auditEnabled</code> (master switch), <code>actionToggles</code> (map action → boolean), <code>lastModifiedBy</code>, <code>lastModifiedByEmail</code>, <code>lastModifiedAt</code>, <code>createdAt</code>. No document = everything enabled. Cached in Redis.</p></div>
+    <div class="tabpane"><p>Every disposal (automatic or manual): <code>tenantId, purgedBy</code> (<code>system</code> for the worker), <code>purgedByEmail</code> (<code>retention-worker</code>), <code>purgeReason, retentionPeriod, eventsPurged, purgeTime, hashBefore, hashAfter, immudbPurged, mongodbPurged, errorMessage</code>. Index <code>tenant_time_idx {tenantId, purgeTime:-1}</code>.</p></div>
+    <div class="tabpane"><p>Advisory storage accounting: <code>_id</code>=tenantId, <code>capBytes</code> (−1 = unlimited), <code>usedBytes</code>, <code>reservedBytes</code>, <code>policy</code> (<code>ROLL_OLDEST</code>/<code>DROP</code>, informational), <code>lastUpdatedAt</code>, <code>version</code>.</p></div>
+  </div>
+</section>
+
+<section id="redis" data-group="Storage" data-title="Redis">
+  <h2>Redis — config cache only<a class="anc" href="#redis">#</a></h2>
+  <p>Key <code>teamsync:audit:config:{tenantId}</code> (hash) with fields <code>enabled</code> and <code>action:{ACTION}</code>, TTL <b>5 minutes</b>. Filled on first lookup from <code>audit_configs</code>; deleted/refreshed when the config is updated through the API. Every Redis error falls back to MongoDB — Redis being down never stops ingest.</p>
+  <p class="small">The <code>teamsync.audit.deduplication.*</code> properties and the Redis <code>SETNX</code> methods remain in code for compatibility but are <b>not used</b> by ingest; deduplication is done in MongoDB. Within the 5-minute TTL, another pod may still use the old config after an update.</p>
+</section>
+
+<section id="immudb" data-group="Storage" data-title="ImmuDB (ledger)">
+  <h2>ImmuDB — the external ledger<a class="anc" href="#immudb">#</a></h2>
+  <p>Client <code>immudb4j 1.0.1</code> over gRPC (shaded Netty, grpc 1.75.0). Connection settings: <code>IMMUDB_HOST</code> / <code>IMMUDB_PORT</code> (3322) / <code>IMMUDB_DATABASE</code> (<code>defaultdb</code>) / <code>IMMUDB_USERNAME</code> / <code>IMMUDB_PASSWORD</code>, TLS flag <code>IMMUDB_TLS_ENABLED</code>. The client keeps its last verified server state in <code>IMMUDB_STATE_FOLDER</code> (default <code>./data/immudb-state</code>; in the pods <code>/tmp/immudb-state</code>, which is lost on restart).</p>
+  <table>
+    <tr><th>What</th><th>Key</th><th>Value</th></tr>
+    <tr><td>Single anchor</td><td><code>anchor:{tenant}:{fromSeq}-{toSeq}</code></td><td><code>{tenant}|{fromSeq}|{toSeq}|{merkleRoot}</code></td></tr>
+    <tr><td>Coalesced run</td><td><code>anchor:{tenant}:{firstFrom}-{lastTo}</code></td><td><code>{tenant}|{firstFrom}|{lastTo}|{rootOfRoots}</code></td></tr>
+  </table>
+  <p>Writes use <code>verifiedSet</code> (server must return a proof of the write); reads use <code>verifiedGet</code>. Both are routed through <code>ImmuSessionGuard</code>.</p>
+  <details><summary>Legacy SQL tables created at start-up (unused)</summary><div class="in">
+    <p><code>ImmuDbConfig.initializeSchema()</code> still creates SQL tables <code>audit_events</code>, <code>signature_audit_events</code> and <code>purge_records</code> plus indexes inside ImmuDB. They belong to the previous per-event design; the current code writes only key-value anchors. Failures here are logged as "Schema initialization warning" and ignored.</p>
+  </div></details>
+</section>
+
+<!-- ================================================================ -->
+<section id="anchoring" data-group="Anchoring" data-title="AnchorWorker &amp; Merkle trees">
+  <h2>Anchoring — notarising batches in ImmuDB<a class="anc" href="#anchoring">#</a></h2>
+  <h3 id="anchor-lifecycle">Anchor lifecycle<a class="anc" href="#anchor-lifecycle">#</a></h3>
+  <div class="grid g3">
+    <div class="card"><h4><span class="pill warn">PENDING</span></h4><p>Created by the consumer together with the rows (after the head moves). Waiting for the worker. A freshly ingested event verifies as <i>"not yet notarised"</i> — that is normal.</p></div>
+    <div class="card"><h4><span class="pill ok">ANCHORED</span></h4><p>Root written to ImmuDB; <code>immudbTxId</code> and <code>anchoredAt</code> set. Coalesced members also get <code>coveredByKey</code>, <code>rootOfRoots</code> and <code>memberProof</code>.</p></div>
+    <div class="card"><h4><span class="pill">PENDING + lastError</span></h4><p>A notarisation attempt failed. It stays PENDING and is retried on the next pass. (There is no FAILED status.)</p></div>
+  </div>
+
+  <h3 id="worker-pass">One worker pass (every 10 s)<a class="anc" href="#worker-pass">#</a></h3>
+  <ol>
+    <li>If there is no ImmuDB connection → <b>return silently</b> (no log, no error). See <a href="#ki-startup">the start-up gap</a>.</li>
+    <li>Load the <b>100 oldest</b> PENDING anchors (by <code>createdAt</code>).</li>
+    <li>Group by tenant, sort by <code>fromSeq</code>, cut into <b>contiguous runs</b> (next <code>fromSeq</code> = previous <code>toSeq</code> + 1).</li>
+    <li>For each run:
+      <ul><li><b>Run of 1:</b> <code>verifiedSet(anchor:{t}:{from}-{to}, value)</code> → mark ANCHORED.</li>
+      <li><b>Run of N:</b> build a Merkle tree over the N batch roots → one <code>verifiedSet</code> of the root-of-roots → mark every member ANCHORED with its member proof. Logged as <code>Coalesced N anchor(s) for tenant … into one ledger entry (tx=…)</code>.</li></ul></li>
+    <li><b>Ledger cannot prove its own write</b> (<code>TamperDetectedException</code>) → save <code>lastError</code>, log <code>CRITICAL: tamper detected notarising anchor …</code>, publish to <code>teamsync.audit.tamper-alerts</code>, continue with other tenants.</li>
+    <li><b>Any other error</b> (network, session…) → save <code>lastError</code> on the first anchor of the run, log <code>Anchor run X..Y for tenant … failed, staying pending</code>, and <b>stop this pass</b> ("don't hammer the ledger"). Because the oldest anchor is always tried first, one anchor that keeps failing blocks all anchors behind it.</li>
+  </ol>
+  <p class="small">Throughput: up to 100 anchors per 10 s per pod, typically far fewer ledger writes because of coalescing. A backlog of ~5,500 anchors drains in roughly 10 minutes. Runs on the shared 2-thread scheduler pool so a long retention sweep cannot block it. <b>Runs on every replica — there is no cross-pod lock</b>, so two pods can occasionally notarise the same run twice (harmless duplicate ledger entry).</p>
+
+  <h3 id="merkle-demo">Try it: Merkle tree and inclusion proof<a class="anc" href="#merkle-demo">#</a></h3>
+  <div class="demo">
+    <div class="kbdrow">Leaves in batch <input type="number" id="mtN" min="1" max="9" value="5" style="width:60px"> Prove leaf # <input type="number" id="mtK" min="1" max="9" value="3" style="width:60px"> <button class="btn" id="mtBuild">Build</button></div>
+    <div id="mtOut"></div>
+    <p class="small">Leaves are domain-separated with prefix byte <code>0x00</code>, internal nodes with <code>0x01</code> (RFC 6962 style, prevents second-preimage tricks). An odd node is <b>promoted unchanged</b> (dashed border), never duplicated. <span class="pill info">blue</span> = path from the leaf to the root, <span class="pill warn">yellow</span> = siblings stored in the row's <code>merkleProof</code>.</p>
+  </div>
+</section>
+
+<section id="immudb-conn" data-group="Anchoring" data-title="ImmuDB connection &amp; recovery">
+  <h2>ImmuDB connection and session recovery<a class="anc" href="#immudb-conn">#</a></h2>
+  <p>There are <b>two different ways</b> ImmuDB can be "down", and the service handles only one of them automatically.</p>
+  <table>
+    <tr><th></th><th>A · Lost <i>after</i> the service connected</th><th>B · Down <i>when the pod starts</i></th></tr>
+    <tr><td>Example</td><td>ImmuDB restarts or the session expires overnight</td><td>Node failure restarts ImmuDB and audit-service together; audit is ready first</td></tr>
+    <tr><td>What happens</td><td>Calls fail with <code>PERMISSION_DENIED: session not found</code> / <code>UNAUTHENTICATED</code>. <code>ImmuSessionGuard</code> closes the dead session, opens a new one and retries once (debounced to one reopen per 5 s).</td><td><code>ImmuDbConfig</code> logs <code>ImmuDB unavailable, running in degraded mode (MongoDB-only): …</code> and returns <b>no client at all</b>. Nothing ever tries again.</td></tr>
+    <tr><td>Recovers by itself?</td><td><span class="pill ok">Yes</span></td><td><span class="pill bad">No — until the pod restarts</span></td></tr>
+    <tr><td>Symptoms</td><td>One <code>ImmuDB session lost … reopening</code> warning, then <code>ImmuDB session reopened</code></td><td>AnchorWorker returns in ~0.2 ms each pass; no logs; PENDING anchors grow; <code>audit_anchor_oldest_pending_seconds</code> climbs; <code>/verify</code> reports "not yet notarised"</td></tr>
+  </table>
+  <div class="callout bad"><b class="t">This is what happened in SIT on 4 Dec 2026</b>See the <a href="#incident-sit">SIT incident</a>. Workaround today: once ImmuDB is reachable, restart the audit-service pods. Proper fix: see <a href="#ki-startup">Known issues</a>.</div>
+</section>
+
+<!-- ================================================================ -->
+<section id="verification" data-group="Reading &amp; verifying" data-title="Verification (how proofs are checked)">
+  <h2>Verification — proving a record is genuine<a class="anc" href="#verification">#</a></h2>
+  <h3 id="three-checks">Single event: three independent checks<a class="anc" href="#three-checks">#</a></h3>
+  <table>
+    <tr><th>#</th><th>Check</th><th>How</th><th>Catches</th><th>Misses</th></tr>
+    <tr><td>1</td><td>Row integrity</td><td>Recompute the row's hash and compare with <code>hashChain</code></td><td>Any edit to the row</td><td>Deletion; a wholesale rewrite</td></tr>
+    <tr><td>2</td><td>Merkle inclusion</td><td>Find the anchor covering <code>chainSeq</code>; recompute the root from <code>hashChain</code> + <code>merkleProof</code></td><td>Row not part of the batch it claims</td><td>A batch never notarised</td></tr>
+    <tr><td>3</td><td>Ledger proof</td><td><code>verifiedGet</code> from ImmuDB; compare stored value; for coalesced members, also verify the member proof against the root-of-roots</td><td>Root altered, missing or never written</td><td>—</td></tr>
+  </table>
+  <p><code>verified = check1 AND check2 AND check3</code>. If ImmuDB returns a bad proof, the entry is missing, or values differ, a <code>TamperDetectedException</code> is thrown → HTTP <b>409</b> <code>TAMPER_DETECTED</code>.</p>
+  <h4>Possible <code>failureReason</code> values</h4>
+  <table>
+    <tr><th>Message</th><th>Meaning</th><th>Action</th></tr>
+    <tr><td>Event not found</td><td>No row with that id for that tenant</td><td>Check id / tenant; maybe purged</td></tr>
+    <tr><td>Event is stored and chained but its anchor is not yet notarised</td><td>Anchor PENDING</td><td>Normal for seconds; if it persists see <a href="#rb-anchor">runbook</a></td></tr>
+    <tr><td>No anchor covers this event</td><td>Anchor gap (lost to a concurrent-writer failure)</td><td>See <a href="#ki-forks">Known issues</a></td></tr>
+    <tr><td>Row content does not match the hash stored with it</td><td>Row edited — or a v1/v2 mismatch</td><td><b>Investigate as tampering</b></td></tr>
+    <tr><td>Row is not provably part of its anchored batch</td><td>Merkle proof does not reach the root (edited proof, or a fork row whose batch anchor was never saved and another anchor covers the position)</td><td>Investigate; check for forks</td></tr>
+  </table>
+
+  <h3 id="audit-window">Window audit — checking a whole time range<a class="anc" href="#audit-window">#</a></h3>
+  <p><code>GET /audit-window?tenantId&amp;startTime&amp;endTime&amp;includeLedger=true</code> streams every row of the tenant in the window ordered by <code>chainSeq</code> and checks each one (content, link, continuity), then optionally verifies every distinct ImmuDB entry covering the range.</p>
+  <ul>
+    <li>Refuses windows above <b>200,000</b> events up front (<code>chain-audit.max-events</code>) — split the range.</li>
+    <li>Stops after <b>5 minutes</b> (<code>chain-audit.timeout</code>) and reports <code>complete=false</code> with a reason.</li>
+    <li>Reports up to <b>100</b> failures in detail (<code>max-failures</code>), with the total count.</li>
+    <li>Ledger pass: one check per distinct covering key, <b>8 threads</b> (<code>ledger-threads</code>; 1 = sequential, same result), skipped above <b>20,000</b> keys (<code>ledger-max-keys</code>).</li>
+    <li>Ledger coverage: <code>VERIFIED</code> · <code>NOT_REQUESTED</code> · <code>UNAVAILABLE</code> (no ImmuDB — chain result still stands) · <code>SKIPPED</code> · <code>FAILED</code>.</li>
+    <li><code>verified = chainStatus == INTACT AND ledger != FAILED AND complete</code>.</li>
+    <li>Disable on a deployment with <code>CHAIN_AUDIT_ENABLED=false</code>.</li>
+  </ul>
+
+  <h3 id="resource-trail">Resource trail<a class="anc" href="#resource-trail">#</a></h3>
+  <p><code>/verify/resource/{type}/{id}</code> and <code>/verify/signature-request/{id}</code> check <b>per-row integrity only</b>. A filtered slice (one document's events) is not contiguous in the tenant-wide chain, so continuity cannot be judged from it — use the window audit for that.</p>
+
+  <h3 id="integrity-report">Integrity report and stats<a class="anc" href="#integrity-report">#</a></h3>
+  <p>"Anchored / verified" counts in <code>/admin/stats</code>, <code>/integrity-report</code> and search results are <b>derived</b>: rows with <code>chainSeq ≤</code> the tenant's highest ANCHORED <code>toSeq</code>. They do not account for anchor gaps. Integrity status: <code>INTACT</code> if verified = total &gt; 0, <code>PARTIAL</code> if fewer, otherwise <code>UNKNOWN</code>. See <a href="#ki-report">limitations</a>.</p>
+</section>
+
+<section id="guarantees" data-group="Reading &amp; verifying" data-title="Guarantees (and what is not guaranteed)">
+  <h2>What is guaranteed — and what is not<a class="anc" href="#guarantees">#</a></h2>
+  <div class="grid g2">
+    <div class="card"><h4>✅ Designed guarantees</h4><ul>
+      <li>Editing any stored content field is detectable.</li>
+      <li>Deleting rows from the middle of a contiguous run is detectable (GAP).</li>
+      <li>An anchored batch cannot be altered without breaking a proof.</li>
+      <li>No event is dropped for infrastructure reasons (retry → DLT).</li>
+      <li>Every purge is itself recorded and self-audited.</li>
+      <li>No PII ever reaches the ledger.</li></ul></div>
+    <div class="card"><h4>❌ Not guaranteed</h4><ul>
+      <li>An anchor is <b>not a backup</b>: it proves integrity but cannot restore deleted content.</li>
+      <li>Deleting the newest rows <i>before</i> they are anchored is only detectable against the chain head / Kafka.</li>
+      <li>Events filtered out by the admission gate are not recorded anywhere.</li>
+      <li>Today, with multiple writers per tenant, the chain can fork and some batches are never anchored — see <a href="#ki-forks">Known issues</a>.</li></ul></div>
+  </div>
+</section>
+
+<!-- ================================================================ -->
+<section id="api" data-group="API" data-title="REST API reference">
+  <h2>REST API reference<a class="anc" href="#api">#</a></h2>
+  <p>Base URL <code>http://&lt;host&gt;:9097/api/audit</code>. Inside Kubernetes: <code>http://audit-service.&lt;namespace&gt;.svc.cluster.local:9097/api/audit</code>. Responses are wrapped in <code>ApiResponse</code>: <code>{ success, data, pagination, errorMessage, metadata, timestamp }</code>. <b><code>tenantId</code> is required on every business endpoint</b> (query parameter, or body field for search/correlate/export).</p>
+  <div class="kbdrow"><label>Base URL for examples <input type="text" id="baseUrl" value="http://localhost:9097/api/audit" size="44"></label> <label>Tenant <input type="text" id="tenantIn" value="tenant-001" size="26"></label></div>
+
+  <h3 id="admin-endpoints">Admin endpoints — <code>/admin</code><a class="anc" href="#admin-endpoints">#</a></h3>
+  <div id="apiAdmin"></div>
+  <h3 id="verify-endpoints">Verification endpoints<a class="anc" href="#verify-endpoints">#</a></h3>
+  <p class="small">These sit directly under the context path (no <code>/admin</code> prefix) and are registered only when <code>IMMUDB_ENABLED=true</code> (default).</p>
+  <div id="apiVerify"></div>
+  <h3 id="actuator">Actuator<a class="anc" href="#actuator">#</a></h3>
+  <p><code>/api/audit/actuator/health</code> and <code>/api/audit/actuator/prometheus</code> are public. <b>Everything else under <code>/actuator</code> is denied</b> (including <code>/actuator/metrics</code>), as are Swagger UI paths.</p>
+
+  <h3 id="errors">Errors<a class="anc" href="#errors">#</a></h3>
+  <table>
+    <tr><th>HTTP</th><th>errorCode</th><th>When</th></tr>
+    <tr><td>400</td><td><code>BAD_REQUEST</code></td><td><code>IllegalArgumentException</code>: e.g. free-text query, retention out of range, window too large, missing times</td></tr>
+    <tr><td>400</td><td><code>VALIDATION_ERROR</code></td><td>Bean validation (blank tenantId, size &gt; 100, reason length…)</td></tr>
+    <tr><td>403</td><td><code>ACCESS_DENIED</code></td><td>Only when auth is enabled</td></tr>
+    <tr><td>404</td><td>—</td><td><code>/proof/{id}</code> for an unknown event</td></tr>
+    <tr><td><b>409</b></td><td><code>TAMPER_DETECTED</code></td><td>The ledger disagrees with MongoDB — investigate immediately</td></tr>
+    <tr><td>500</td><td><code>INTERNAL_ERROR</code></td><td>Anything else. Stack traces and exception messages are never returned.</td></tr>
+  </table>
+  <p class="small">Errors use RFC 7807 <code>ProblemDetail</code> with <code>type</code> like <code>https://api.teamsync.com/errors/tamper-detected</code>. A Postman collection is in <code>postman/</code> and <code>TeamSync-Audit-Service.postman_collection.json</code>.</p>
+</section>
+
+<section id="retention" data-group="API" data-title="Retention &amp; purge">
+  <h2>Retention and purge<a class="anc" href="#retention">#</a></h2>
+  <p>Two paths delete audit data. Both write a <code>purge_records</code> entry, so disposal is itself auditable.</p>
+  <div class="grid g2">
+    <div class="card"><h4>Automatic — RetentionWorker</h4><ul>
+      <li>Runs every <code>truncation-frequency</code> (24 h), first run 5 min after start-up.</li>
+      <li>Refuses (logs an error) if <code>default-period</code> &lt; <code>min-retention-period</code>.</li>
+      <li>For each tenant in <code>audit_chain_heads</code>: count rows with <code>eventTime</code> older than now − 365 d; if any, delete them and save a purge record (<code>purgedBy=system</code>).</li>
+      <li>One tenant failing does not stop the others (<code>audit.retention.failures</code>).</li>
+      <li>Disable with <code>teamsync.audit.retention.enabled=false</code>.</li></ul></div>
+    <div class="card"><h4>Manual — two-step purge</h4><ol>
+      <li><code>POST /admin/purge/preview</code> with <code>{"retentionPeriod":"P365D","reason":"…"}</code> → count, cutoff and a random <b>confirmationCode</b>.</li>
+      <li><code>POST /admin/purge/execute</code> with the same body plus <code>confirmationCode</code> → deletes, records <code>hashBefore</code>/<code>hashAfter</code> (chain head), publishes <code>AUDIT_PURGE_EXECUTED</code>.</li>
+      <li>Period must be between <b>90</b> and <b>2555</b> days; reason 10–500 characters.</li></ol></div>
+  </div>
+  <table>
+    <tr><th>Setting</th><th>Default</th><th>Used by</th><th>Effect</th></tr>
+    <tr><td><code>retention.default-period</code></td><td><b>365d</b></td><td>RetentionWorker</td><td><b>Actually deletes.</b> The real retention horizon.</td></tr>
+    <tr><td><code>retention.min-retention-period</code></td><td>90d</td><td>Manual purge</td><td>Floor: nothing younger can be purged manually</td></tr>
+    <tr><td><code>retention.max-retention-period</code></td><td>2555d (~7 y)</td><td>Manual purge</td><td>Ceiling on a purge request</td></tr>
+  </table>
+  <table>
+    <tr><th>Event age</th><th>In MongoDB?</th><th>Verifiable?</th></tr>
+    <tr><td>0–90 days</td><td>Yes</td><td>✅ Yes, and protected from manual purge</td></tr>
+    <tr><td>90–365 days</td><td>Yes</td><td>✅ Yes — an admin could purge it</td></tr>
+    <tr><td>Over 365 days</td><td>Deleted by the sweep</td><td>❌ No — content gone (the ImmuDB root remains but cannot rebuild content)</td></tr>
+  </table>
+  <p class="small">The chain head is never reset by a purge: retention removes the <i>oldest</i> rows, so the tip is unaffected. A window audit that starts after purged rows still verifies because each row is checked against its own recorded <code>prevHash</code>.</p>
+  <div class="callout warn"><b class="t">Multi-pod caveats</b>Confirmation codes live in the memory of the pod that served the preview and never expire — with 2+ replicas, execute must hit the same pod or it fails with "Invalid or expired confirmation code". The retention worker runs on every pod at the same time (no lock), so duplicate purge records can appear.</div>
+</section>
+
+<section id="self-audit" data-group="API" data-title="Self-audit &amp; tamper alerts">
+  <h2>Self-audit and tamper alerts<a class="anc" href="#self-audit">#</a></h2>
+  <table>
+    <tr><th>Event</th><th>When</th><th>Published to</th><th>Content</th></tr>
+    <tr><td><code>AUDIT_CONFIG_UPDATED</code> (resourceType <code>AUDIT_CONFIG</code>)</td><td>PUT /admin/config</td><td><code>teamsync.audit.events</code></td><td>Who changed what (before/after toggles), IP, user agent</td></tr>
+    <tr><td><code>AUDIT_PURGE_EXECUTED</code> (resourceType <code>AUDIT_PURGE</code>)</td><td>Manual purge succeeded or failed</td><td><code>teamsync.audit.events</code></td><td>Retention period, count, hashBefore/After, outcome</td></tr>
+    <tr><td>Tamper alert</td><td>ImmuDB could not prove an anchor write</td><td><code>teamsync.audit.tamper-alerts</code></td><td>tenantId, anchorId, details</td></tr>
+  </table>
+  <p class="small">With auth bypassed, the actor recorded for config changes and purges is <code>anonymous</code> / <code>anonymous@local</code>. Self-audit publishing failures are counted in <code>audit.self_audit.failed</code>.</p>
+</section>
+
+<section id="security" data-group="API" data-title="Security &amp; tenancy">
+  <h2>Security and multi-tenancy<a class="anc" href="#security">#</a></h2>
+  <div class="callout bad"><b class="t">Authentication is disabled by default</b><code>teamsync.security.bypass-auth</code> = <code>BYPASS_AUTH</code> defaults to <code>true</code>: no OAuth2 resource server, every <code>@PreAuthorize</code> is commented out, <code>anyRequest().permitAll()</code>, and <code>tenantId</code> comes from the request. Any caller that can reach the service can read and purge any tenant's audit data. Restrict network access accordingly.</div>
+  <p><b>To enable auth:</b> set <code>BYPASS_AUTH=false</code>, configure <code>IAM_ISSUER_URI</code> / <code>IAM_JWK_SET_URI</code>, restore the <code>@PreAuthorize</code> annotations and <code>TenantContext</code> lines (marked <code>TODO</code> in the controllers). Intended roles: <code>AUDIT_ADMIN</code> / <code>ADMIN</code> or scopes <code>audit:config</code>, <code>audit:purge</code>.</p>
+  <ul>
+    <li>CSRF disabled; stateless sessions.</li>
+    <li>Actuator: only <code>health</code> and <code>prometheus</code> public; the rest denied.</li>
+    <li><code>server.error.include-stacktrace/message/exception</code> all off.</li>
+    <li><code>CallerContextFilter</code> (highest precedence) reads <code>X-Tenant-Id</code>, <code>X-Workspace-Id</code>, <code>X-User-Id</code> — preferring OTel baggage from the gateway — and puts them in logs/spans/baggage. It does <b>not</b> scope queries.</li>
+    <li>Tenant isolation is by <code>tenantId</code> in every query and a separate chain per tenant.</li>
+  </ul>
+</section>
+
+<!-- ================================================================ -->
+<section id="config" data-group="Operations" data-title="Configuration reference">
+  <h2>Configuration reference<a class="anc" href="#config">#</a></h2>
+  <p>All in <code>src/main/resources/application.properties</code>; override with environment variables. Filter: <input type="text" id="cfgFilter" placeholder="e.g. immudb, kafka, retention" size="34"></p>
+  <table id="cfgTable">
+    <tr><th>Env var / property</th><th>Default</th><th>Purpose</th></tr>
+    <tr><td><code>server.port</code></td><td>9097</td><td>HTTP port</td></tr>
+    <tr><td><code>server.servlet.context-path</code></td><td>/api/audit</td><td>URL prefix</td></tr>
+    <tr><td><code>server.shutdown</code> / <code>spring.lifecycle.timeout-per-shutdown-phase</code></td><td>graceful / 30s</td><td>Graceful shutdown</td></tr>
+    <tr><td><code>spring.threads.virtual.enabled</code></td><td>true</td><td>Virtual threads</td></tr>
+    <tr><td><code>spring.task.scheduling.pool.size</code></td><td>2</td><td>Scheduler threads (anchor + retention must not block each other)</td></tr>
+    <tr><td><code>MONGODB_URI</code></td><td>mongodb://localhost:27017/teamsync_audit</td><td>MongoDB</td></tr>
+    <tr><td><code>REDIS_HOST</code> / <code>REDIS_PORT</code> / <code>REDIS_USERNAME</code> / <code>REDIS_PASSWORD</code></td><td>localhost / 6379 / — / —</td><td>Redis</td></tr>
+    <tr><td><code>KAFKA_BOOTSTRAP_SERVERS</code></td><td>localhost:9092</td><td>Kafka brokers</td></tr>
+    <tr><td><code>KAFKA_LISTENER_CONCURRENCY</code></td><td>1</td><td>Threads per Kafka listener</td></tr>
+    <tr><td><code>APP_KAFKA_SECURITY_PROTOCOL</code> + <code>APP_KAFKA_SSL_*</code></td><td>PLAINTEXT</td><td>Kafka mTLS</td></tr>
+    <tr><td><code>BYPASS_AUTH</code></td><td><b>true</b></td><td>Auth off</td></tr>
+    <tr><td><code>IAM_ISSUER_URI</code> / <code>IAM_JWK_SET_URI</code></td><td>empty</td><td>JWT validation when auth is on</td></tr>
+    <tr><td><code>IMMUDB_ENABLED</code></td><td>true</td><td>Ledger client <b>and</b> the verification API</td></tr>
+    <tr><td><code>IMMUDB_HOST</code> / <code>IMMUDB_PORT</code></td><td>localhost / 3322</td><td>Ledger address (dev/SIT: <code>immudb.dmsappmz.svc.cluster.local</code>)</td></tr>
+    <tr><td><code>IMMUDB_DATABASE</code> / <code>IMMUDB_USERNAME</code> / <code>IMMUDB_PASSWORD</code></td><td>defaultdb / immudb / immudb</td><td>Ledger credentials — override in every real environment</td></tr>
+    <tr><td><code>IMMUDB_STATE_FOLDER</code></td><td>./data/immudb-state</td><td>Client state; must be writable</td></tr>
+    <tr><td><code>IMMUDB_TLS_ENABLED</code></td><td>false</td><td>TLS to ImmuDB</td></tr>
+    <tr><td><code>teamsync.audit.anchoring.enabled</code> / <code>.interval</code></td><td>true / PT10S</td><td>AnchorWorker on/off and period</td></tr>
+    <tr><td><code>teamsync.audit.retention.enabled</code></td><td>true</td><td>RetentionWorker on/off</td></tr>
+    <tr><td><code>teamsync.audit.retention.default-period</code></td><td>365d</td><td>Automatic deletion horizon</td></tr>
+    <tr><td><code>teamsync.audit.retention.truncation-frequency</code></td><td>24h</td><td>Sweep interval</td></tr>
+    <tr><td><code>teamsync.audit.retention.min-retention-period</code> / <code>max-</code></td><td>90d / 2555d</td><td>Manual purge bounds</td></tr>
+    <tr><td><code>teamsync.audit.high-value-events.actions[]</code></td><td>DELETE, PERMISSION_CHANGE, SHARE</td><td>Always-store actions</td></tr>
+    <tr><td><code>teamsync.audit.high-value-events.include-failures / include-denied / include-success</code></td><td>true / true / true</td><td>Outcome floor</td></tr>
+    <tr><td><code>CHAIN_AUDIT_ENABLED</code></td><td>true</td><td>/audit-window on/off</td></tr>
+    <tr><td><code>teamsync.audit.chain-audit.max-events / max-failures / ledger-threads / timeout / ledger-max-keys</code></td><td>200000 / 100 / 8 / PT5M / 20000</td><td>Window audit limits</td></tr>
+    <tr><td><code>teamsync.audit.deduplication.*</code></td><td>(kept)</td><td>Unused; compatibility only</td></tr>
+    <tr><td><code>teamsync.audit.mongodb-sync.*</code>, <code>teamsync.audit.verification.hash-chain-enabled</code></td><td>true / audit_logs / true</td><td>Legacy flags</td></tr>
+    <tr><td><code>ENVIRONMENT</code></td><td>development</td><td>Metric tag <code>environment</code></td></tr>
+    <tr><td><code>OTEL_TRACING_ENABLED</code> / <code>OTEL_TRACES_SAMPLER_PROBABILITY</code></td><td>false / 1.0</td><td>Spring tracing (the pods also run the Elastic OTel Java agent)</td></tr>
+    <tr><td><code>OTEL_METRICS_ENABLED</code> / <code>OTEL_EXPORTER_OTLP_ENDPOINT</code></td><td>false / http://localhost:4318/v1/traces</td><td>OTLP export</td></tr>
+    <tr><td><code>CONFIG_IMPORT</code> / <code>CONFIG_ENABLED</code> / <code>BUS_ENABLED</code></td><td>— / false / false</td><td>Spring Cloud Config (off; runs standalone)</td></tr>
+  </table>
+  <p class="small">There is no service-discovery client (Consul was removed). Callers use the Kubernetes Service DNS name. A commented-out "TEMPORARY ImmuDB replication testing" block in the properties file is inactive.</p>
+</section>
+
+<section id="observability" data-group="Operations" data-title="Observability (metrics, logs, traces)">
+  <h2>Observability<a class="anc" href="#observability">#</a></h2>
+  <h3 id="metrics">Metrics (Prometheus: <code>/api/audit/actuator/prometheus</code>)<a class="anc" href="#metrics">#</a></h3>
+  <table>
+    <tr><th>Metric (Prometheus name)</th><th>Type</th><th>Healthy looks like</th></tr>
+    <tr><td><code>audit_events_received_total</code></td><td>counter</td><td>Grows with traffic</td></tr>
+    <tr><td><code>audit_events_persisted_total</code></td><td>counter</td><td>≈ received − duplicates − dropped</td></tr>
+    <tr><td><code>audit_events_duplicate_total</code></td><td>counter</td><td>Small; spikes after retries / rebalances</td></tr>
+    <tr><td><code>audit_events_dropped_total{reason}</code></td><td>counter</td><td><code>tenant_disabled</code>, <code>not_high_value</code></td></tr>
+    <tr><td><code>audit_events_quota_exceeded_total</code></td><td>counter</td><td>0</td></tr>
+    <tr><td><code>audit_anchor_pending</code></td><td>gauge</td><td>Near 0</td></tr>
+    <tr><td><b><code>audit_anchor_oldest_pending_seconds</code></b></td><td>gauge</td><td><b>&lt; 60 s. Alert at &gt; 600 s.</b></td></tr>
+    <tr><td><code>audit_anchor_notarised_total</code></td><td>counter</td><td>Increases while traffic flows</td></tr>
+    <tr><td><code>audit_anchor_failed_total</code></td><td>counter</td><td>Flat</td></tr>
+    <tr><td><code>audit_retention_tenants_purged_total</code> / <code>audit_retention_failures_total</code></td><td>counter</td><td>Daily; failures flat</td></tr>
+    <tr><td><code>audit_self_audit_failed_total</code></td><td>counter</td><td>0</td></tr>
+    <tr><td><code>audit_immudb_anchor_*</code>, <code>audit_immudb_verify_*</code>, <code>audit_verify_*</code>, <code>audit_search_*</code>, <code>audit_stats_*</code>, <code>audit_purge_*</code></td><td>timers</td><td>Latency of those operations</td></tr>
+  </table>
+  <p class="small">All metrics carry tags <code>application=teamsync-audit-service</code> and <code>environment</code>.</p>
+
+  <h3 id="traces">Traces (Elastic APM)<a class="anc" href="#traces">#</a></h3>
+  <table>
+    <tr><th>Transaction / span</th><th>What it is</th><th>Normal</th></tr>
+    <tr><td><code>teamsync.audit.events process</code></td><td>One Kafka batch (attribute <code>messaging.batch.message_count</code> = events in the batch)</td><td>Success; ~5–10 ms per small batch</td></tr>
+    <tr><td><code>audit-event process</code></td><td>Per-event span linked to the producer's trace (source ≥ commit <code>090be8f</code>; <b>not in the 4.0.6 jar</b>)</td><td>—</td></tr>
+    <tr><td><code>AnchorWorker.drainPending</code></td><td>One worker pass, every 10 s per pod (~6 per minute per pod)</td><td><b>Several ms</b> with a <code>find auditdb.audit_anchors</code> child span. <b>~0.2 ms with no children = skipping, ImmuDB not connected.</b></td></tr>
+    <tr><td><code>immudb.schema.ImmuService/VerifiableSet</code>, <code>/KeepAlive</code></td><td>Ledger write / session heartbeat</td><td>VerifiableSet appears when anchoring</td></tr>
+    <tr><td><code>insert auditdb.audit_logs</code>, <code>update auditdb.audit_chain_heads</code>, …</td><td>MongoDB operations</td><td>—</td></tr>
+  </table>
+  <p>Logs include <code>TraceId</code>, <code>SpanId</code>, <code>correlationId</code>, and (when present) <code>tenantId</code>, <code>workspaceId</code>, <code>userId</code>, <code>requestId</code>. Kafka batches restore each event's <code>correlation.id</code> from its record headers (<code>AuditEventMdc</code>, <code>KafkaBaggageCorrelation</code>). W3C propagation with baggage fields <code>correlation.id, tenant.id, user.id, session.id</code>.</p>
+
+  <h3 id="key-logs">Log lines that matter<a class="anc" href="#key-logs">#</a></h3>
+  <table>
+    <tr><th>Level</th><th>Message (starts with)</th><th>Meaning</th></tr>
+    <tr><td>INFO</td><td><code>Connecting to ImmuDB at host:port</code> → <code>Connected to ImmuDB database: …</code></td><td>Start-up connected ✅</td></tr>
+    <tr><td>WARN</td><td><code>ImmuDB unavailable, running in degraded mode (MongoDB-only): …</code></td><td><b>Anchoring disabled until restart</b> ❌</td></tr>
+    <tr><td>WARN</td><td><code>ImmuDB unavailable — anchors will queue as PENDING until it returns</code></td><td>Same event (misleading: it never reconnects)</td></tr>
+    <tr><td>INFO</td><td><code>Coalesced N anchor(s) for tenant … into one ledger entry (tx=…)</code></td><td>Anchoring working ✅ (single-anchor runs are not logged)</td></tr>
+    <tr><td>WARN</td><td><code>Anchor run X..Y for tenant … failed, staying pending: …</code></td><td>Ledger write failing; reason included</td></tr>
+    <tr><td>WARN / INFO</td><td><code>ImmuDB session lost during … — reopening</code> / <code>ImmuDB session reopened</code></td><td>Session recovery working</td></tr>
+    <tr><td>ERROR</td><td><code>CRITICAL: tamper detected notarising anchor …</code> / <code>TAMPER ALERT: …</code></td><td><b>Investigate immediately</b></td></tr>
+    <tr><td>WARN</td><td><code>Chain head for tenant … is behind stored rows …</code></td><td>Head repair (crash or concurrent writer)</td></tr>
+    <tr><td>ERROR</td><td><code>Concurrent writer detected on the audit chain …</code></td><td>Lost compare-and-set; batch retried; anchor lost</td></tr>
+    <tr><td>ERROR</td><td><code>Failed to process audit batch of N event(s): …</code></td><td>Batch failed; Kafka will retry</td></tr>
+    <tr><td>ERROR</td><td><code>Audit cap exceeded for tenant=…</code></td><td>Quota exceeded (stored anyway)</td></tr>
+    <tr><td>INFO / ERROR</td><td><code>Retention sweep starting…</code> / <code>Retention sweep failed for tenant …</code></td><td>Retention activity</td></tr>
+  </table>
+
+  <h3 id="kql">Kibana searches (Discover, data view <code>logs-*</code>)<a class="anc" href="#kql">#</a></h3>
+<pre><code>service.name : "audit-service" and body.text : ("Connected to ImmuDB" or "ImmuDB unavailable" or "Connecting to ImmuDB")</code></pre>
+<pre><code>service.name : "audit-service" and body.text : ("Coalesced" or "Anchor run")</code></pre>
+<pre><code>service.name : "audit-service" and body.text : ("TAMPER" or "tamper detected")</code></pre>
+<pre><code>service.name : "audit-service" and body.text : ("Concurrent writer" or "behind stored rows")</code></pre>
+  <p class="small">Kibana shows local time (IST = UTC + 5:30). If <code>body.text</code> does not exist in a data view, use <code>message</code>.</p>
+</section>
+
+<section id="deployment" data-group="Operations" data-title="Deployment &amp; runtime">
+  <h2>Deployment and runtime<a class="anc" href="#deployment">#</a></h2>
+  <table>
+    <tr><th>Item</th><th>Detail</th></tr>
+    <tr><td>Build</td><td><code>mvn clean verify</code> (JDK 21, <code>--enable-preview</code>). Jacoco coverage + Sonar configured. Native image profile removed.</td></tr>
+    <tr><td>Image</td><td><code>eclipse-temurin:21-jdk-alpine</code>, <code>apk upgrade</code>, copies <code>target/audit-service-4.0.9.jar</code>. <code>EXPOSE 8502</code> <b>does not match</b> the real port 9097 — publish/route 9097 explicitly.</td></tr>
+    <tr><td>Deployed in dev &amp; SIT (9 Dec 2026)</td><td><code>audit-service-4.0.6.jar</code>, version label <code>dev-1.1.0-2</code> — older than the source</td></tr>
+    <tr><td>Kubernetes</td><td>Deployment <code>audit-service</code>, namespace <code>dmsappmz</code>, 2 replicas. ImmuDB deployment is spelled <code>immubd</code>; its Service is <code>immudb</code>. MongoDB is Percona (<code>perconamongodb-0/1/2</code>, replica set).</td></tr>
+    <tr><td>Minimum dependencies to start</td><td>MongoDB, Kafka, Redis. ImmuDB optional (degraded mode).</td></tr>
+    <tr><td>Start-up order risk</td><td>If ImmuDB is not ready when the pod starts, anchoring stays off until the next restart. After an ImmuDB outage/restart, check the audit pods' start-up log.</td></tr>
+    <tr><td>Scaling</td><td>Pods are interchangeable for HTTP. For ingest, each pod adds 2 writers (audit + signature listener). See <a href="#ki-forks">forks</a> before scaling up.</td></tr>
+    <tr><td>Local run</td><td><code>mvn spring-boot:run</code>, or <code>docker build -t teamsync-audit-service . &amp;&amp; docker run -p 9097:9097 teamsync-audit-service</code></td></tr>
+  </table>
+</section>
+
+<section id="failure-matrix" data-group="Operations" data-title="Failure behaviour (actual)">
+  <h2>Failure behaviour — documented vs actual<a class="anc" href="#failure-matrix">#</a></h2>
+  <table>
+    <tr><th>Failure</th><th>What happens</th><th>Data lost?</th><th>Recovers alone?</th></tr>
+    <tr><td>ImmuDB goes down while running</td><td>Anchors stay PENDING; session guard reconnects</td><td>No</td><td><span class="pill ok">Yes</span></td></tr>
+    <tr><td><b>ImmuDB down when the pod starts</b></td><td>Degraded mode for the pod's lifetime; worker skips silently</td><td>No (anchors queue)</td><td><span class="pill bad">No — restart pods</span></td></tr>
+    <tr><td>MongoDB down</td><td>Batch retries ~3.4 min with backoff, then DLT</td><td>No (DLT)</td><td>Yes, if back within the window; otherwise DLT replay needed</td></tr>
+    <tr><td>Redis down</td><td>Config read from MongoDB</td><td>No</td><td><span class="pill ok">Yes</span></td></tr>
+    <tr><td>Kafka down</td><td>Producers buffer/fail on their side; consumer waits</td><td>Depends on producers</td><td>Yes</td></tr>
+    <tr><td>Pod crash mid-batch</td><td>Offset not committed → redelivered; stored ids skipped; head repaired from rows</td><td>No</td><td><span class="pill ok">Yes</span></td></tr>
+    <tr><td>Kafka redelivery</td><td>Filtered by existing <code>_id</code></td><td>No</td><td><span class="pill ok">Yes</span></td></tr>
+    <tr><td><b>Two writers on one tenant</b></td><td>Loser's batch fails and retries; its rows stay, its anchor is never saved; same positions may be used twice</td><td>No events lost — but <b>forks and anchor gaps</b></td><td><span class="pill bad">No</span></td></tr>
+    <tr><td>Poison message</td><td>Deserialisation error → DLT byte-for-byte</td><td>No (DLT)</td><td>Needs manual replay</td></tr>
+    <tr><td>Ledger cannot prove a write</td><td>Tamper alert; anchor stays PENDING with error; retried and re-alerted every pass</td><td>No</td><td>Needs investigation</td></tr>
+  </table>
+</section>
+
+<!-- ================================================================ -->
+<section id="known-issues" data-group="Issues &amp; incidents" data-title="Known issues &amp; limitations">
+  <h2>Known issues and limitations<a class="anc" href="#known-issues">#</a></h2>
+  <p>Verified against the code and, where noted, against live data on 9 Dec 2026. Severity: <span class="pill bad">High</span> affects integrity guarantees · <span class="pill warn">Medium</span> operational risk · <span class="pill">Low</span> cosmetic / edge case.</p>
+
+  <h3 id="ki-forks">1 · Concurrent writers fork the chain and lose anchors <span class="pill bad">High</span><a class="anc" href="#ki-forks">#</a></h3>
+  <p><b>Why:</b> the design assumes one writer per tenant. In reality each pod runs two listeners (audit + signature) and there are 2+ pods, so up to 4 threads can extend the same tenant's chain. The order of operations is <i>insert rows → compare-and-set head → save anchor</i>, and <code>tenant_chainseq_idx</code> is not unique.</p>
+  <ul>
+    <li><b>Anchor gap:</b> the writer that loses the compare-and-set has already inserted its rows; its batch fails before saving the anchor; the retry skips the already-stored events. Those positions are never notarised.</li>
+    <li><b>Fork:</b> if two writers read the head before either inserts, both write rows with the same <code>chainSeq</code>. Verification then reports GAP / BROKEN_LINK even though nothing was tampered with.</li>
+  </ul>
+  <p><b>Evidence (dev, tenant <code>6a7d674748acf1607baa87af</code>):</b> 118,637 rows over 110,081 positions; <b>8,070 forked positions</b> (~7.3%), up to <b>4 copies</b> of one position, 7,562 forks sharing the same <code>prevHash</code>; first fork at seq 326 (17 Aug 2026), still occurring. About <b>2,600 positions without an anchor</b>. About 12% of Kafka batches failed with "Concurrent writer detected" in a 24 h sample. No events were lost.</p>
+  <p><b>Fix direction:</b> one writer per tenant chain (or a per-tenant lock); unique partial index on <code>(tenantId, chainSeq)</code>; save the anchor before moving the head; let the repair path create the missing anchor; backfill existing gaps; decide how to treat already-forked ranges.</p>
+
+  <h3 id="ki-startup">2 · ImmuDB down at start-up disables anchoring until restart <span class="pill bad">High</span><a class="anc" href="#ki-startup">#</a></h3>
+  <p><code>ImmuDbConfig</code> tries once; on failure the client is null for the pod's life. <code>ImmuSessionGuard</code> cannot help (it needs a client and only reacts to session-loss errors), and <code>AnchorWorker</code> returns silently. Caused the <a href="#incident-sit">SIT incident</a>. <b>Fix direction:</b> always create the client and retry opening the session in the background / from the worker; log and expose a metric (e.g. <code>audit.immudb.connected</code>) while disconnected.</p>
+
+  <h3 id="ki-blocking">3 · One failing anchor blocks the whole backlog <span class="pill warn">Medium</span><a class="anc" href="#ki-blocking">#</a></h3>
+  <p>The worker always starts with the oldest anchor and stops the pass on the first transient failure. A permanently failing anchor stalls all anchoring for every tenant.</p>
+
+  <h3 id="ki-tamperloop">4 · Tamper alerts repeat every 10 seconds <span class="pill warn">Medium</span><a class="anc" href="#ki-tamperloop">#</a></h3>
+  <p>There is no FAILED status: a run that hits <code>TamperDetectedException</code> stays PENDING, so the next pass retries it and publishes another alert. README's "mark FAILED" is not what the code does.</p>
+
+  <h3 id="ki-locks">5 · Workers and purge codes are per-pod <span class="pill warn">Medium</span><a class="anc" href="#ki-locks">#</a></h3>
+  <ul><li>AnchorWorker and RetentionWorker run on every replica (no ShedLock or similar) → duplicate ledger entries, duplicate purge records.</li>
+  <li>Purge confirmation codes are held in a per-pod in-memory map with no expiry → execute fails if routed to another pod; codes accumulate until restart.</li></ul>
+
+  <h3 id="ki-auth">6 · Authentication bypassed by default <span class="pill bad">High</span><a class="anc" href="#ki-auth">#</a></h3>
+  <p>See <a href="#security">Security</a>. Purge and config changes are recorded as <code>anonymous</code>.</p>
+
+  <h3 id="ki-report">7 · Integrity numbers are approximations <span class="pill">Low</span><a class="anc" href="#ki-report">#</a></h3>
+  <ul><li>"Verified/anchored" = rows with <code>chainSeq ≤</code> highest anchored position; ignores anchor gaps and forks.</li>
+  <li><code>/integrity-report</code>: <code>totalEvents</code> is for the time window, but the verified count and the action/outcome breakdowns are tenant-wide; "chain valid" is hard-coded <code>true</code> with 0 broken links. Use <code>/audit-window</code> for a real check.</li></ul>
+
+  <h3 id="edge-cases">8 · Edge cases <span class="pill">Low</span><a class="anc" href="#edge-cases">#</a></h3>
+  <ul>
+    <li><b>Same <code>eventId</code> twice in one poll:</b> both copies get chain positions, the second insert is ignored as a duplicate key → a position is consumed with no row (GAP at verification).</li>
+    <li><b>Null <code>timestamp</code>:</b> stored with null <code>eventTime</code> → invisible to time-range search and window audits, and <b>never deleted by retention</b>.</li>
+    <li><b>Null <code>eventId</code>:</b> skipped, breaks the accounting invariant.</li>
+    <li><b>Free-text search</b> (<code>query</code>) is rejected with 400 — no text index exists.</li>
+    <li><b>Export</b> returns at most 10,000 records and the page size is capped at 100 by the DTO, so one export call returns ≤ 100 rows in practice.</li>
+    <li>Leftover in-memory signature-chain code in <code>AuditApplicationService</code> (not used by ingest).</li>
+    <li>Legacy SQL tables created in ImmuDB at start-up (unused).</li>
+    <li>Dockerfile <code>EXPOSE 8502</code> vs port 9097.</li>
+  </ul>
+
+  <h3 id="doc-drift">9 · Documentation drift<a class="anc" href="#doc-drift">#</a></h3>
+  <table>
+    <tr><th>Document</th><th>Problem</th></tr>
+    <tr><td><code>docs/AUDIT_ARCHITECTURE.md</code>, <code>src/…/AUDIT_ARCHITECTURE.md</code> (Jul 2026)</td><td>Describe per-event ImmuDB writes before MongoDB — the old design</td></tr>
+    <tr><td><code>AUDIT_SERVICE_ARCHITECTURE_REVIEW.md</code> (Jul 2026)</td><td>Review of the previous design; many findings since addressed</td></tr>
+    <tr><td><code>docs/AUDIT_SERVICE_DOCUMENTATION.md</code>, <code>RETENTION_WORKER_GUIDE.md</code>, tester handbook, testing guide</td><td>Still mention Consul (removed)</td></tr>
+    <tr><td><code>README.md</code> (1 Dec 2026)</td><td>Mostly accurate, but: says ImmuDB outages always drain on recovery; says two writers cause "no data lost" without mentioning forks/gaps; "mark FAILED" on tamper; omits <code>/audit-window</code>; says Spring Boot 4.0.6</td></tr>
+    <tr><td><code>SignatureEventKafkaConsumer</code> Javadoc</td><td>Claims failure events are stored "even for tenants that toggled the signature family off" — the tenant toggle is checked first, so they are not</td></tr>
+  </table>
+</section>
+
+<section id="incidents" data-group="Issues &amp; incidents" data-title="Incident history">
+  <h2>Incident history<a class="anc" href="#incidents">#</a></h2>
+  <h3 id="incident-sit">SIT — 4 Dec 2026: anchoring silently stopped for 5+ days<a class="anc" href="#incident-sit">#</a></h3>
+  <p><b>Summary:</b> a Kubernetes worker node failed. ImmuDB, MongoDB and audit-service pods were all rescheduled. The new audit pods started while ImmuDB was still Pending (its volume was held by the dead node), failed their single connection attempt and never retried. MongoDB recovered automatically; ImmuDB anchoring did not.</p>
+  <div class="tl">
+    <div class="ev"><span class="tm">29 Nov 18:10 UTC</span> — Previous pods start: ImmuDB <code>immubd-52dvf</code> and audit <code>qhbv5</code> on node <code>…r45cz</code>, audit <code>8zkbz</code> on <code>…6hkzl</code>. Running fine.</div>
+    <div class="ev bad"><span class="tm">4 Dec ~05:18 UTC (estimated)</span> — Node <code>…r45cz</code> goes NotReady (also <code>…82brn</code>; <code>…6hkzl</code> disappears). Monitoring itself has a data gap 05:04–05:50.</div>
+    <div class="ev warn"><span class="tm">05:23:49</span> — Kubernetes creates replacement ImmuDB pod <code>immubd-vhzxj</code> and audit pod <code>vgcpk</code>. ImmuDB stays <b>Pending</b> waiting for its data volume.</div>
+    <div class="ev warn"><span class="tm">05:37:25</span> — Replacement audit pod <code>gf2q7</code> created.</div>
+    <div class="ev bad"><span class="tm">05:55:01</span> — <code>gf2q7</code>: <code>Connecting to ImmuDB at immudb.dmsappmz.svc.cluster.local:3322</code> → <code>ImmuDB unavailable, running in degraded mode (MongoDB-only): UNAVAILABLE: io exception</code>. MongoDB DNS names also failing to resolve.</div>
+    <div class="ev bad"><span class="tm">06:00:42</span> — New audit pods <code>kkvww</code> and <code>nllqt</code> fail the same way.</div>
+    <div class="ev"><span class="tm">06:02–06:03</span> — Old pods on the dead node finally removed.</div>
+    <div class="ev"><span class="tm">06:04–06:06</span> — All three MongoDB pods recreated on healthy nodes.</div>
+    <div class="ev ok"><span class="tm">06:05</span> — ImmuDB ready on node <code>…b8zlz</code>; data volume reattached with its data intact (390 MB, unchanged since).</div>
+    <div class="ev bad"><span class="tm">06:13 → 9 Dec</span> — Every new anchor stays PENDING. Running pods <code>gf2q7</code>, <code>kkvww</code> never reconnect. APM shows <code>AnchorWorker.drainPending</code> at ~5.6/min with <b>0.2 ms</b> latency (skipping). No error logs.</div>
+    <div class="ev"><span class="tm">9 Dec</span> — Found during investigation: 93,813 anchors ANCHORED (seq 1–116,005); <b>5,488 PENDING</b> (seq 116,006–123,181, oldest 4 Dec 06:13:53, no <code>lastError</code>); ~569 positions without any anchor (forks/gaps from issue 1).</div>
+  </div>
+  <p><b>Root cause:</b> <a href="#ki-startup">known issue 2</a>, triggered by an infrastructure failure. <b>Recovery:</b> restart the audit-service pods (ImmuDB has been healthy since 06:05 on 4 Dec); the backlog drains oldest-first in ~10–15 minutes and the hash chain is unaffected. Restart during low traffic, because a rolling restart can trigger the concurrent-writer race once more.</p>
+
+  <h3 id="incident-dev">Dev — chain forks (ongoing)<a class="anc" href="#incident-dev">#</a></h3>
+  <p>See the evidence under <a href="#ki-forks">known issue 1</a>. Traffic in dev is low (≈0.01–0.1 events/s average, peak 98 events in one second on 8 Dec 06:43 UTC), yet forks occur continuously because of the multiple writers.</p>
+
+  <h3 id="incident-session">Dev — 1 Aug 2026: ImmuDB session expiry<a class="anc" href="#incident-session">#</a></h3>
+  <p>1,247 anchors piled up overnight because immudb4j never reopened an expired session (<code>PERMISSION_DENIED: session not found</code>). Fixed by <code>ImmuSessionGuard</code> (scenario A in <a href="#immudb-conn">ImmuDB connection</a>).</p>
+</section>
+
+<section id="runbooks" data-group="Issues &amp; incidents" data-title="Runbooks &amp; troubleshooting">
+  <h2>Runbooks and troubleshooting<a class="anc" href="#runbooks">#</a></h2>
+  <h3 id="rb-tree">Interactive: "Is anchoring working?"<a class="anc" href="#rb-tree">#</a></h3>
+  <div class="demo tree" id="tree"></div>
+
+  <h3 id="rb-anchor">Runbook: anchors stuck in PENDING<a class="anc" href="#rb-anchor">#</a></h3>
+  <ol>
+    <li><b>APM:</b> service <code>audit-service</code> → Transactions → <code>AnchorWorker.drainPending</code>. Missing = worker not running (check <code>teamsync.audit.anchoring.enabled</code>). ~0.2 ms with no child spans = skipping (no ImmuDB connection).</li>
+    <li><b>Logs</b> since the pod's start: search for <code>ImmuDB unavailable</code> vs <code>Connected to ImmuDB</code>.</li>
+    <li><b>Mongo</b>: oldest PENDING anchors and their <code>lastError</code> (query below). Empty <code>lastError</code> + old <code>createdAt</code> = skipping; a message = the ledger is rejecting writes (read it).</li>
+    <li><b>ImmuDB</b> healthy? <code>kubectl -n &lt;ns&gt; get pods,svc,endpoints | grep -i immu</code></li>
+    <li><b>Fix:</b> once ImmuDB is reachable, <code>kubectl -n &lt;ns&gt; rollout restart deploy/audit-service</code> (a change — get approval). Then confirm <code>Connected to ImmuDB database</code>, drainPending latency in ms, <code>Coalesced …</code> logs, PENDING count falling.</li>
+  </ol>
+
+  <h3 id="rb-queries">Read-only MongoDB checks (Mongo Express → Advanced → "Aggregate query")<a class="anc" href="#rb-queries">#</a></h3>
+  <p class="small">These pipelines only use <code>$match</code>, <code>$group</code>, <code>$setWindowFields</code>, <code>$project</code>, <code>$sort</code>, <code>$limit</code> — no <code>$out</code>/<code>$merge</code>, so they cannot write. <b>Never click the red "Delete all … documents retrieved" button</b> in Mongo Express. Replace the tenant id.</p>
+  <h4>Anchor coverage (collection <code>audit_anchors</code>)</h4>
+<pre><code>[
+  {"$match": {"tenantId": "TENANT_ID"}},
+  {"$group": {"_id": "$status", "anchors": {"$sum": 1},
+    "seqCovered": {"$sum": {"$add": [{"$subtract": ["$toSeq", "$fromSeq"]}, 1]}},
+    "minSeq": {"$min": "$fromSeq"}, "maxSeq": {"$max": "$toSeq"}}}
+]</code></pre>
+  <h4>Oldest pending anchors (collection <code>audit_anchors</code>)</h4>
+<pre><code>[
+  {"$match": {"tenantId": "TENANT_ID", "status": "PENDING"}},
+  {"$sort": {"fromSeq": 1}}, {"$limit": 10},
+  {"$project": {"_id": 0, "fromSeq": 1, "toSeq": 1, "createdAt": 1, "lastError": 1}}
+]</code></pre>
+  <h4>Anchor gaps list (collection <code>audit_anchors</code>, MongoDB 5.0+)</h4>
+<pre><code>[
+  {"$match": {"tenantId": "TENANT_ID"}},
+  {"$setWindowFields": {"sortBy": {"fromSeq": 1}, "output": {"prevTo": {"$shift": {"output": "$toSeq", "by": -1}}}}},
+  {"$match": {"$expr": {"$and": [{"$ne": ["$prevTo", null]}, {"$ne": ["$fromSeq", {"$add": ["$prevTo", 1]}]}]}}},
+  {"$project": {"_id": 0, "gapStartsAfter": "$prevTo", "nextAnchorFrom": "$fromSeq",
+    "missing": {"$subtract": ["$fromSeq", {"$add": ["$prevTo", 1]}]}, "createdAt": 1}},
+  {"$sort": {"gapStartsAfter": -1}}, {"$limit": 50}
+]</code></pre>
+  <h4>Rows vs positions (collection <code>audit_logs</code>)</h4>
+<pre><code>[
+  {"$match": {"tenantId": "TENANT_ID", "chainSeq": {"$exists": true}}},
+  {"$group": {"_id": null, "rows": {"$sum": 1}, "minSeq": {"$min": "$chainSeq"}, "maxSeq": {"$max": "$chainSeq"}}}
+]</code></pre>
+  <p class="small">rows &gt; (maxSeq − minSeq + 1) ⇒ forks exist. Missing anchors ≈ positions − total <code>seqCovered</code>.</p>
+  <h4>Fork summary (collection <code>audit_logs</code>)</h4>
+<pre><code>[
+  {"$match": {"tenantId": "TENANT_ID", "chainSeq": {"$exists": true}}},
+  {"$group": {"_id": "$chainSeq", "n": {"$sum": 1}, "prevs": {"$addToSet": "$prevHash"}, "t": {"$min": "$eventTime"}}},
+  {"$group": {"_id": null, "distinctPositions": {"$sum": 1},
+    "forkedPositions": {"$sum": {"$cond": [{"$gt": ["$n", 1]}, 1, 0]}},
+    "maxCopies": {"$max": "$n"},
+    "forksWithSamePrevHash": {"$sum": {"$cond": [{"$and": [{"$gt": ["$n", 1]}, {"$eq": [{"$size": "$prevs"}, 1]}]}, 1, 0]}},
+    "firstForkSeq": {"$min": {"$cond": [{"$gt": ["$n", 1]}, "$_id", null]}},
+    "lastForkSeq": {"$max": {"$cond": [{"$gt": ["$n", 1]}, "$_id", null]}},
+    "firstForkTime": {"$min": {"$cond": [{"$gt": ["$n", 1]}, "$t", null]}},
+    "lastForkTime": {"$max": {"$cond": [{"$gt": ["$n", 1]}, "$t", null]}}}}
+]</code></pre>
+  <h4>Forks per tenant, all tenants (collection <code>audit_logs</code>; scans everything)</h4>
+<pre><code>[
+  {"$match": {"chainSeq": {"$exists": true}}},
+  {"$group": {"_id": {"t": "$tenantId", "s": "$chainSeq"}, "n": {"$sum": 1}}},
+  {"$match": {"n": {"$gt": 1}}},
+  {"$group": {"_id": "$_id.t", "forkedPositions": {"$sum": 1}, "maxCopies": {"$max": "$n"}}},
+  {"$sort": {"forkedPositions": -1}}
+]</code></pre>
+
+  <h3 id="rb-metrics">Read-only metrics check from a terminal<a class="anc" href="#rb-metrics">#</a></h3>
+<pre><code>kubectl -n &lt;namespace&gt; port-forward deploy/audit-service 9097:9097
+curl -s localhost:9097/api/audit/actuator/prometheus | grep -E "audit_anchor|audit_events"</code></pre>
+  <p class="small">Run twice a minute apart: <code>audit_anchor_notarised_total</code> should increase; <code>audit_anchor_oldest_pending_seconds</code> should be small.</p>
+
+  <h3 id="rb-dlt">Runbook: events in a DLT<a class="anc" href="#rb-dlt">#</a></h3>
+  <ol><li>Inspect the message and its exception headers (<code>kafka_dlt-exception-message</code>, etc.).</li>
+  <li>Fix the cause (MongoDB availability, bad payload…).</li>
+  <li>Re-publish the original payloads to the source topic. Re-publishing is safe: already-stored ids are skipped.</li></ol>
+
+  <h3 id="rb-tamper">Runbook: 409 TAMPER_DETECTED or a tamper alert<a class="anc" href="#rb-tamper">#</a></h3>
+  <ol><li>Do not modify any data. Capture the event id, tenant, anchor id and the full error.</li>
+  <li>Run <code>/verify/{eventId}</code> and <code>/proof/{eventId}</code>; run <code>/audit-window</code> for the surrounding time range.</li>
+  <li>Check whether the position is forked (fork queries above) — forks can look like tampering.</li>
+  <li>Check ImmuDB health and whether its data volume was replaced (an empty ledger makes every old anchor "missing").</li>
+  <li>Escalate to security/compliance if the row content genuinely differs.</li></ol>
+</section>
+
+<!-- ================================================================ -->
+<section id="code-map" data-group="Reference" data-title="Code map">
+  <h2>Code map — where to read<a class="anc" href="#code-map">#</a></h2>
+  <p>Hexagonal architecture: everything points inward at the domain; the domain depends on nothing. Base package <code>com.teamsync.audit</code>.</p>
+  <table>
+    <tr><th>Package</th><th>Key classes</th><th>Role</th></tr>
+    <tr><td><code>domain.model</code></td><td><code>HashChainComputer</code>, <code>MerkleTree</code>, <code>AuditLog</code>, <code>AuditAnchor</code>, <code>AuditChainHead</code>, <code>AuditConfig</code>, <code>TenantAuditQuota</code>, <code>PurgeRecord</code>, <code>ImmutableAuditRecord</code></td><td>Pure Java. <b>All cryptography.</b></td></tr>
+    <tr><td><code>domain.exception</code></td><td><code>TamperDetectedException</code></td><td>→ 409</td></tr>
+    <tr><td><code>application.port.inbound</code></td><td><code>SearchAuditLogsUseCase</code>, <code>VerifyIntegrityUseCase</code>, <code>ManageAuditConfigUseCase</code>, <code>PurgeAuditLogsUseCase</code></td><td>What callers may ask</td></tr>
+    <tr><td><code>application.port.outbound</code></td><td><code>AuditLogRepositoryPort</code>, <code>AuditAnchorRepositoryPort</code>, <code>AuditChainHeadRepositoryPort</code>, <code>ImmutableStorePort</code>, <code>CachePort</code>, <code>EventPublisherPort</code>, …</td><td>What the service needs</td></tr>
+    <tr><td><code>application.service</code></td><td><code>AuditApplicationService</code> (search, stats, config, purge), <code>VerificationApplicationService</code></td><td>Orchestration</td></tr>
+    <tr><td><code>api</code></td><td><code>AuditAdminController</code>, <code>AuditVerificationController</code>, DTOs, <code>AuditExceptionHandler</code></td><td>REST</td></tr>
+    <tr><td><code>infrastructure.messaging</code></td><td><code>AuditEventKafkaConsumer</code> (<b>write path</b>), <code>SignatureEventKafkaConsumer</code>, <code>AuditKafkaEventPublisher</code>, <code>KafkaRecordTrace</code>, <code>KafkaBaggageCorrelation</code>, <code>AuditEventMdc</code></td><td>Kafka</td></tr>
+    <tr><td><code>infrastructure.immudb</code></td><td><code>AnchorWorker</code>, <code>ImmuDbAdapter</code>, <code>ImmuDbConfig</code>, <code>ImmuSessionGuard</code></td><td>Ledger</td></tr>
+    <tr><td><code>infrastructure.persistence</code></td><td><code>Mongo*Document</code>, <code>*PersistenceAdapter</code>, mappers, Spring repositories</td><td>MongoDB</td></tr>
+    <tr><td><code>infrastructure.scheduling</code></td><td><code>RetentionWorker</code></td><td>Retention</td></tr>
+    <tr><td><code>infrastructure.cache</code></td><td><code>RedisCacheAdapter</code></td><td>Config cache</td></tr>
+    <tr><td><code>infrastructure.config</code></td><td><code>KafkaConfig</code>, <code>SecurityConfig</code>, <code>AuditServiceProperties</code>, <code>CallerContextFilter</code>, <code>JacksonConfig</code>, <code>NativeImageHints</code></td><td>Wiring</td></tr>
+    <tr><td><code>com.teamsync.contracts</code></td><td><code>AuditEvent</code>, <code>SignatureAuditEvent</code>, <code>KafkaTopics</code>, <code>ApiResponse</code>, <code>CursorPage</code></td><td>Shared contracts (inlined)</td></tr>
+  </table>
+  <p><b>Tests</b> (<code>src/test</code>): <code>HashChainComputerTest</code>, <code>HashChainVerificationTest</code>, <code>StreamingChainVerifierTest</code>, <code>ChainAuditWindowTest</code>, <code>MerkleTreeTest</code>, <code>AuditConfigTest</code>, <code>AuditLogTest</code>, <code>PurgeRecordTest</code>, <code>ImmutableAuditRecordTest</code>, <code>TamperDetectedExceptionTest</code>, <code>KafkaConfigMtlsTest</code>, <code>KafkaRecordTraceTest</code>, contract tests, and a <code>LoadDataGenerator</code>. There is no test for multi-writer concurrency or ImmuDB-down-at-start-up.</p>
+</section>
+
+<section id="faq" data-group="Reference" data-title="FAQ">
+  <h2>FAQ<a class="anc" href="#faq">#</a></h2>
+  <details><summary>Does a slow or broken audit service slow down the product?</summary><div class="in"><p>No. Producers only publish to Kafka. Kafka buffers events until the audit service catches up.</p></div></details>
+  <details><summary>I just sent an event and /verify says verified=false. Is something wrong?</summary><div class="in"><p>Probably not. Until the anchor worker runs (≤10 s) the result is "Event is stored and chained but its anchor is not yet notarised". If it stays that way for minutes, follow the <a href="#rb-anchor">anchor runbook</a>.</p></div></details>
+  <details><summary>If ImmuDB is down, do we lose audit records?</summary><div class="in"><p>No. Records go to MongoDB regardless; anchors queue as PENDING. But if ImmuDB was down when the audit pod <i>started</i>, the pod must be restarted before anchoring resumes.</p></div></details>
+  <details><summary>Will restarting audit-service break the chain?</summary><div class="in"><p>No. The chain lives in MongoDB; unacknowledged batches are redelivered and de-duplicated; pending anchors drain oldest-first. Restart in a quiet period, because the brief overlap of old and new pods can trigger the concurrent-writer race once more.</p></div></details>
+  <details><summary>Can I search audit logs by free text?</summary><div class="in"><p>No — it returns 400. Filter by user, action, resource, outcome, PII flag and time range.</p></div></details>
+  <details><summary>Can we delete one specific record (e.g. GDPR)?</summary><div class="in"><p>There is no API for deleting individual records. Purge works only by age. Deleting a row directly in MongoDB will be detected as a GAP by verification.</p></div></details>
+  <details><summary>Is personal data stored in ImmuDB?</summary><div class="in"><p>No. Only <code>tenant|fromSeq|toSeq|root</code> hashes.</p></div></details>
+  <details><summary>How many events per second does it handle?</summary><div class="in"><p>Measured dev load on 9 Dec 2026 was very low (~0.01–0.1/s average, peak 98 in one second). Each poll is one bulk insert of up to 500 events, so capacity is far above current traffic; see <code>docs/audit-service-perf-report-2026-06-08.md</code> for an earlier load test.</p></div></details>
+  <details><summary>Why are there two Kafka listeners writing to the same chain?</summary><div class="in"><p>Signature events were merged into the main pipeline to reuse chaining and anchoring, but they still arrive on their own topic with their own listener thread. That parallelism is one cause of forks.</p></div></details>
+</section>
+
+<footer>
+  Generated from the source on branch <code>feat/audit-chain-merkle-anchoring</code> and read-only checks of dev/SIT, 9 Dec 2026. If the code changes, the code is authoritative.
+</footer>
+</main>
+
+<script>
+(function(){
+"use strict";
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+
+/* ---------- theme ---------- */
+const root=document.documentElement;
+const savedTheme=localStorage.getItem('auditGuideTheme');
+if(savedTheme) root.setAttribute('data-theme',savedTheme);
+else if(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) root.setAttribute('data-theme','dark');
+$('#themeBtn').onclick=()=>{const t=root.getAttribute('data-theme')==='dark'?'light':'dark';root.setAttribute('data-theme',t);localStorage.setItem('auditGuideTheme',t);};
+
+/* ---------- TOC ---------- */
+const toc=$('#toc'); let lastGroup=null;
+$$('main section').forEach(sec=>{
+  const g=sec.dataset.group;
+  if(g && g!==lastGroup){const li=document.createElement('li');li.className='grp';li.innerHTML=g;toc.appendChild(li);lastGroup=g;}
+  const li=document.createElement('li');li.dataset.sec=sec.id;
+  li.innerHTML='<a href="#'+sec.id+'">'+(sec.dataset.title||sec.id)+'</a>';toc.appendChild(li);
+  $$('h3[id]',sec).forEach(h=>{const s=document.createElement('li');s.className='sub2';s.dataset.sec=sec.id;
+    s.innerHTML='<a href="#'+h.id+'">'+h.childNodes[0].textContent.replace(/\s+$/,'')+'</a>';toc.appendChild(s);});
+});
+toc.addEventListener('click',e=>{if(e.target.tagName==='A')document.body.classList.remove('menu');});
+
+/* anchors: copy link */
+$$('.anc').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();const id=a.getAttribute('href');
+  history.replaceState(null,'',id);document.querySelector(id).scrollIntoView();
+  if(navigator.clipboard)navigator.clipboard.writeText(location.href).catch(()=>{});a.textContent='✓';setTimeout(()=>a.textContent='#',1000);}));
+
+/* scrollspy + progress */
+const secs=$$('main section');
+function spy(){
+  const y=window.scrollY+80; let cur=secs[0];
+  secs.forEach(s=>{if(!s.classList.contains('hide')&&s.offsetTop<=y)cur=s;});
+  $$('#toc li:not(.sub2) a').forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+cur.id));
+  const h=document.documentElement.scrollHeight-innerHeight; $('#progress div').style.width=(h>0?scrollY/h*100:0)+'%';
+}
+addEventListener('scroll',spy,{passive:true}); spy();
+
+/* ---------- search ---------- */
+const search=$('#search');
+function clearMarks(){$$('mark.hl').forEach(m=>{m.replaceWith(document.createTextNode(m.textContent));});$$('main section').forEach(s=>s.normalize());}
+function markIn(node,q){
+  const walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+    if(!n.nodeValue.trim())return NodeFilter.FILTER_REJECT;
+    const p=n.parentNode; if(/^(SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|OPTION)$/.test(p.nodeName)||p.closest('svg'))return NodeFilter.FILTER_REJECT;
+    return n.nodeValue.toLowerCase().includes(q)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT;}});
+  const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+  nodes.forEach(n=>{const t=n.nodeValue,i=t.toLowerCase().indexOf(q);if(i<0)return;
+    const m=document.createElement('mark');m.className='hl';m.textContent=t.substr(i,q.length);
+    const after=n.splitText(i);after.nodeValue=after.nodeValue.substr(q.length);n.parentNode.insertBefore(m,after);});
+}
+let st;
+search.addEventListener('input',()=>{clearTimeout(st);st=setTimeout(()=>{
+  clearMarks(); const q=search.value.trim().toLowerCase();
+  $$('main section').forEach(s=>{const hit=!q||s.textContent.toLowerCase().includes(q);s.classList.toggle('hide',!hit);
+    if(hit&&q){markIn(s,q);$$('details',s).forEach(d=>{if(d.textContent.toLowerCase().includes(q))d.open=true;});}});
+  $$('#toc li[data-sec]').forEach(li=>{const s=document.getElementById(li.dataset.sec);li.classList.toggle('hidden',s.classList.contains('hide'));});
+  spy();},180);});
+addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='TEXTAREA'){e.preventDefault();search.focus();}
+  if(e.key==='Escape'&&document.activeElement===search){search.value='';search.dispatchEvent(new Event('input'));}});
+
+/* expand / collapse */
+$('#expandBtn').onclick=()=>$$('details').forEach(d=>d.open=true);
+$('#collapseBtn').onclick=()=>$$('details').forEach(d=>d.open=false);
+
+/* copy buttons */
+function addCopy(pre){const b=document.createElement('button');b.className='copy';b.textContent='Copy';
+  b.onclick=()=>{const t=pre.querySelector('code')?pre.querySelector('code').innerText:pre.innerText;
+    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1200);}).catch(()=>{b.textContent='Select & copy';});};
+  pre.appendChild(b);}
+$$('pre').forEach(addCopy);
+
+/* tabs */
+$$('.tabs').forEach(t=>{const panes=$$('.tabpane',document.getElementById(t.dataset.tabs));const btns=$$('button',t);
+  btns.forEach((b,i)=>b.onclick=()=>{btns.forEach(x=>x.classList.remove('on'));panes.forEach(x=>x.classList.remove('on'));b.classList.add('on');panes[i].classList.add('on');});});
+
+/* config filter */
+$('#cfgFilter').addEventListener('input',e=>{const q=e.target.value.toLowerCase();$$('#cfgTable tr').forEach((tr,i)=>{if(i===0)return;tr.style.display=tr.textContent.toLowerCase().includes(q)?'':'none';});});
+
+/* backoff table */
+(function(){const t=$('#backoffTable');let w=500,cum=0;for(let i=1;i<=10;i++){const wait=Math.min(w,30000);cum+=wait;
+  const tr=document.createElement('tr');tr.innerHTML='<td>'+i+'</td><td>'+(wait/1000).toFixed(1)+' s</td><td>'+(cum/1000).toFixed(1)+' s</td>';t.appendChild(tr);w*=3;}
+  const tr=document.createElement('tr');tr.innerHTML='<td colspan="3"><b>Then → dead-letter topic.</b> Total ≈ '+(cum/60000).toFixed(1)+' minutes of retrying.</td>';t.appendChild(tr);})();
+
+/* ---------- SHA-256 (pure JS) ---------- */
+const K=new Uint32Array([0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2]);
+function sha256Bytes(msg){
+  const l=msg.length,padLen=((l+9+63)>>6)<<6,buf=new Uint8Array(padLen);buf.set(msg);buf[l]=0x80;
+  const dv=new DataView(buf.buffer),bits=l*8;dv.setUint32(padLen-4,bits>>>0);dv.setUint32(padLen-8,Math.floor(bits/4294967296));
+  const H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19],w=new Uint32Array(64);
+  const r=(x,n)=>(x>>>n)|(x<<(32-n));
+  for(let o=0;o<padLen;o+=64){
+    for(let i=0;i<16;i++)w[i]=dv.getUint32(o+i*4);
+    for(let i=16;i<64;i++){const s0=r(w[i-15],7)^r(w[i-15],18)^(w[i-15]>>>3),s1=r(w[i-2],17)^r(w[i-2],19)^(w[i-2]>>>10);w[i]=(w[i-16]+s0+w[i-7]+s1)>>>0;}
+    let a=H[0],b=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+    for(let i=0;i<64;i++){const S1=r(e,6)^r(e,11)^r(e,25),ch=(e&f)^(~e&g),t1=(h+S1+ch+K[i]+w[i])>>>0,S0=r(a,2)^r(a,13)^r(a,22),mj=(a&b)^(a&c)^(b&c),t2=(S0+mj)>>>0;
+      h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0;}
+    H[0]=(H[0]+a)>>>0;H[1]=(H[1]+b)>>>0;H[2]=(H[2]+c)>>>0;H[3]=(H[3]+d)>>>0;H[4]=(H[4]+e)>>>0;H[5]=(H[5]+f)>>>0;H[6]=(H[6]+g)>>>0;H[7]=(H[7]+h)>>>0;}
+  return H.map(x=>x.toString(16).padStart(8,'0')).join('');
+}
+const enc=new TextEncoder();
+const sha=s=>sha256Bytes(enc.encode(s));
+const shaPrefixed=(p,s)=>{const b=enc.encode(s),m=new Uint8Array(b.length+1);m[0]=p;m.set(b,1);return sha256Bytes(m);};
+const short=h=>h.slice(0,10)+'…';
+
+/* ---------- hash chain demo ---------- */
+const ACTIONS=['CREATE','SHARE','DELETE','PERMISSION_CHANGE','DOWNLOAD','UPDATE','LOGIN'];
+let chain=[];
+function field(n,v){return v==null?n+':~|':n+':'+v.length+':'+v+'|';}
+function canon(r){return field('id',r.id)+field('action',r.action)+field('userId',r.userId)+field('resourceId',r.resourceId)+field('outcome',r.outcome)+field('eventTime',r.eventTime);}
+function rowHash(prev,r){return sha(prev+'|v2|'+canon(r));}
+function ingest(){const prev=chain.length?chain[chain.length-1].hashChain:'GENESIS';const n=chain.length?chain[chain.length-1].seq+1:1;
+  const r={id:'evt-'+n,seq:n,action:ACTIONS[(n-1)%ACTIONS.length],userId:'u-'+(100+n),resourceId:'doc-'+(40+n),outcome:'SUCCESS',eventTime:'2026-12-09T10:0'+n%10+':00Z',prevHash:prev};
+  r.hashChain=rowHash(prev,r);chain.push(r);}
+function chainReset(){chain=[];for(let i=0;i<4;i++)ingest();renderChain();}
+function renderChain(){
+  const box=$('#chainRows');box.innerHTML='';let expectedPrev=null,expectedSeq=null,first=null;
+  chain.forEach((r,idx)=>{
+    const recomputed=rowHash(r.prevHash,r);let status='ok',msg='INTACT';
+    if(expectedSeq!==null&&r.seq!==expectedSeq){status='gap';msg='GAP: expected seq '+expectedSeq;}
+    else if(expectedPrev!==null&&r.prevHash!==expectedPrev){status='gap';msg='BROKEN_LINK';}
+    if(recomputed!==r.hashChain){status='bad';msg='TAMPERED';}
+    if(status!=='ok'&&!first)first={r,msg};
+    const div=document.createElement('div');div.className='chainrow'+(status==='bad'?' bad':status==='gap'?' gap':'');
+    div.innerHTML='<div><b>#'+r.seq+'</b></div>'+
+      '<div><label class="small">action</label><input value="'+r.action+'" data-i="'+idx+'"><div class="hash">prevHash: '+(r.prevHash==='GENESIS'?'GENESIS':short(r.prevHash))+'</div></div>'+
+      '<div><div class="hash">stored&nbsp;&nbsp;&nbsp;&nbsp;: '+short(r.hashChain)+'</div><div class="hash">recomputed: '+short(recomputed)+'</div></div>'+
+      '<div><span class="pill '+(status==='ok'?'ok':status==='bad'?'bad':'warn')+'">'+msg.split(':')[0]+'</span><br><button class="btn" data-del="'+idx+'" style="margin-top:4px">Delete row</button></div>';
+    box.appendChild(div);expectedPrev=r.hashChain;expectedSeq=r.seq+1;});
+  $$('input[data-i]',box).forEach(inp=>inp.addEventListener('change',e=>{chain[+e.target.dataset.i].action=e.target.value;renderChain();}));
+  $$('button[data-del]',box).forEach(b=>b.onclick=()=>{chain.splice(+b.dataset.del,1);renderChain();});
+  const res=$('#chainResult');
+  if(!first){res.className='result ok';res.textContent='✅ Chain INTACT — every row recomputes and links to the one before it.';}
+  else{res.className='result bad';res.textContent='❌ Verification fails at row #'+first.r.seq+' → '+first.msg+'. '+(first.msg==='TAMPERED'?'The row content no longer matches the hash stored when it was ingested.':'A position is missing or a link no longer matches — a row was removed.');}
+}
+$('#chainReset').onclick=chainReset;$('#chainAdd').onclick=()=>{ingest();renderChain();};chainReset();
+
+/* ---------- Merkle demo ---------- */
+function buildMerkle(n,k){
+  const leaves=[];for(let i=1;i<=n;i++)leaves.push(sha('row-'+i));
+  let level=leaves.map(h=>shaPrefixed(0,h));const levels=[level.map((h,i)=>({h,idx:i,prom:false}))];
+  let pos=k-1;const pathIdx=[pos],sib=[];const proof=[];
+  while(level.length>1){const parents=[],meta=[];
+    for(let i=0;i<level.length;i+=2){if(i+1<level.length){parents.push(shaPrefixed(1,level[i]+level[i+1]));meta.push(false);}else{parents.push(level[i]);meta.push(true);}}
+    const isLeft=pos%2===0,s=isLeft?pos+1:pos-1;
+    if(s<level.length){sib.push({lvl:levels.length-1,idx:s});proof.push((isLeft?'R:':'L:')+short(level[s]));}else sib.push(null);
+    pos=Math.floor(pos/2);pathIdx.push(pos);level=parents;levels.push(parents.map((h,i)=>({h,idx:i,prom:meta[i]})));}
+  // verify
+  let cur=shaPrefixed(0,leaves[k-1]);let p=k-1;let lv=levels[0].map(x=>x.h);
+  for(let L=0;L<levels.length-1;L++){const isLeft=p%2===0,s=isLeft?p+1:p-1;const arr=levels[L].map(x=>x.h);
+    if(s<arr.length)cur=isLeft?shaPrefixed(1,cur+arr[s]):shaPrefixed(1,arr[s]+cur);p=Math.floor(p/2);}
+  return {levels,pathIdx,sib,proof,root:levels[levels.length-1][0].h,ok:cur===levels[levels.length-1][0].h};
+}
+function renderMerkle(){
+  let n=Math.max(1,Math.min(9,+$('#mtN').value||1)),k=Math.max(1,Math.min(n,+$('#mtK').value||1));$('#mtN').value=n;$('#mtK').value=k;
+  const t=buildMerkle(n,k);const out=$('#mtOut');out.innerHTML='';
+  for(let L=t.levels.length-1;L>=0;L--){const row=document.createElement('div');row.className='mt-level';
+    t.levels[L].forEach(nd=>{const d=document.createElement('div');let cls='mt-node';if(L===0)cls+=' leaf';if(nd.prom)cls+=' prom';
+      if(t.pathIdx[L]===nd.idx)cls+=' path';const s=t.sib[L];if(s&&s.idx===nd.idx)cls+=' sib';
+      d.className=cls;d.title=nd.h;d.textContent=(L===t.levels.length-1?'ROOT ':L===0?'leaf'+(nd.idx+1)+' ':'')+nd.h.slice(0,8);row.appendChild(d);});
+    out.appendChild(row);}
+  const p=document.createElement('div');p.className='result '+(t.ok?'ok':'bad');
+  p.innerHTML='merkleProof stored on row '+k+': ['+(t.proof.length?t.proof.join(', '):'empty — single leaf')+'] → recomputed root '+(t.ok?'matches ✅':'differs ❌')+' ('+t.proof.length+' hashes instead of '+n+')';
+  out.appendChild(p);
+}
+$('#mtBuild').onclick=renderMerkle;$('#mtN').onchange=renderMerkle;$('#mtK').onchange=renderMerkle;renderMerkle();
+
+/* ---------- admission simulator ---------- */
+function admit(){
+  const v=id=>$('#'+id).value;const tr=$('#ad_trace');tr.innerHTML='';const add=(c,t)=>{const li=document.createElement('li');li.className=c;li.textContent=t;tr.appendChild(li);};
+  let stored=null,reason='';
+  if(v('ad_tenant')==='1'){
+    if(v('ad_master')==='0'){add('fail','Tenant toggle: auditing disabled for tenant → DROP');stored=false;reason='tenant_disabled';}
+    else if(v('ad_toggle')==='off'){add('fail','Tenant toggle: action '+v('ad_action')+' switched off → DROP');stored=false;reason='tenant_disabled';}
+    else add('pass','Tenant toggle: enabled ('+(v('ad_toggle')==='unset'?'no override':'explicitly on')+')');
+  } else add('skip','No tenantId → tenant toggle skipped, event goes to the __platform__ chain');
+  if(stored===null){
+    const a=v('ad_action'),o=v('ad_outcome');
+    if(['DELETE','PERMISSION_CHANGE','SHARE'].includes(a)){add('pass','High-value gate: action '+a+' is in the allow-list');stored=true;}
+    else{add('skip','Action '+a+' not in allow-list');
+      if(o==='FAILURE'&&v('ad_ifail')==='1'){add('pass','Outcome FAILURE and include-failures=true');stored=true;}
+      else if(o==='DENIED'&&v('ad_iden')==='1'){add('pass','Outcome DENIED and include-denied=true');stored=true;}
+      else if(o==='SUCCESS'&&v('ad_isucc')==='1'){add('pass','Outcome SUCCESS and include-success=true');stored=true;}
+      else{add('skip','Outcome flag does not match');add('skip','Resource type not in always-track list (empty by default)');add('fail','→ DROP');stored=false;reason='not_high_value';}}
+  }
+  const r=$('#ad_result');r.className='result '+(stored?'ok':'bad');
+  r.textContent=stored?'✅ STORED — chained, persisted to audit_logs, anchored later':'❌ DROPPED — counted in audit.events.dropped{reason='+reason+'}; not recorded anywhere';
+}
+$$('#admitDemo select').forEach(s=>s.onchange=admit);admit();
+
+/* ---------- steppers ---------- */
+function stepper(rootSel,steps){
+  const root=$(rootSel),ol=$('.steps',root),body=$('.stepbody',root);let cur=0;
+  steps.forEach((s,i)=>{const li=document.createElement('li');li.innerHTML=s[0];li.onclick=()=>show(i);ol.appendChild(li);});
+  function show(i){cur=Math.max(0,Math.min(steps.length-1,i));$$('li',ol).forEach((li,j)=>li.classList.toggle('on',j===cur));body.innerHTML='<h4>'+(cur+1)+'. '+steps[cur][0]+'</h4>'+steps[cur][1];}
+  const btns=root.parentNode.querySelectorAll('[data-step]');
+  btns.forEach(b=>{if(b.closest('section')===root.closest('section'))b.onclick=()=>show(cur+(+b.dataset.step));});
+  show(0);
+}
+stepper('#lifeStepper',[
+ ['User acts','<p>A user deletes a document in the DMS. The DMS does its normal work and builds an <code>AuditEvent</code> (who, what, when, where, outcome, before/after).</p>'],
+ ['Publish to Kafka','<p>The DMS publishes the event to <code>teamsync.audit.events</code> (key = tenantId) and returns to the user immediately. <b>The user never waits for auditing.</b></p>'],
+ ['Consumer polls','<p>An audit-service pod polls up to 500 events in one batch. Nothing is acknowledged yet, so a crash now simply means redelivery.</p>'],
+ ['Filter','<p>Tenant toggle, then the high-value gate. Our DELETE event passes. See <a href="#admission">What gets stored</a>.</p>'],
+ ['De-duplicate','<p>One query asks MongoDB which of the batch\'s ids already exist. Re-delivered events are removed here, so they never consume new chain positions.</p>'],
+ ['Chain','<p>The tenant\'s head says "position 41, hash H41". Our event becomes position <b>42</b>, <code>prevHash = H41</code>, <code>hashChain = SHA-256(H41|v2|full content)</code>.</p>'],
+ ['Merkle tree','<p>All of this tenant\'s rows in the batch become leaves of a Merkle tree. Each row gets the root and its sibling path.</p>'],
+ ['Store','<p><b>One bulk insert</b> of all rows → compare-and-set the head to 42 → save a <code>PENDING</code> anchor "42–42, root R" → update quota → <b>ack the Kafka offset</b>.</p>'],
+ ['Notarise','<p>Within 10 s the AnchorWorker writes <code>anchor:{tenant}:42-42 → tenant|42|42|R</code> to ImmuDB with <code>verifiedSet</code> and marks the anchor <code>ANCHORED</code> with the transaction id.</p>'],
+ ['Search','<p>An auditor finds the event with <code>POST /admin/search</code> (filter action=DELETE, time range).</p>'],
+ ['Verify','<p><code>GET /verify/{eventId}</code> recomputes the row hash, checks the Merkle path to R, and asks ImmuDB to prove R was written → <code>verified: true</code>.</p>'],
+ ['Dispose','<p>After 365 days the RetentionWorker deletes the row and writes a purge record. The ImmuDB root remains, but the content is gone.</p>']
+]);
+stepper('#ingestStepper',[
+ ['Receive the poll','<p>Batch listener receives <code>List&lt;AuditEvent&gt;</code> + record headers (for correlation id and trace links). Null/empty → ack and return. Increments <code>audit.events.received</code>.</p>'],
+ ['Pass 1 — admit or drop','<p>In memory. Events with null <code>eventId</code> are skipped. Each event goes through <code>admit()</code>. Tenant-config lookups are <b>memoised per (tenant, action)</b> for the batch, collapsing ~2N Redis calls to ~2 per distinct pair. If nothing is admitted → ack.</p>'],
+ ['Pass 2 — drop replays','<p><code>findExistingIds(ids)</code>: one indexed <code>_id $in</code> query. Already-stored events are removed and counted in <code>audit.events.duplicate</code>. If nothing is left → ack.</p><p class="small">This replaced a Redis SETNX check that ran <i>before</i> the write and silently discarded every Kafka retry after a failed write.</p>'],
+ ['Pass 3 — chain each tenant','<p>Group by tenant (null → <code>__platform__</code>). For each tenant: <code>resolveHead()</code> (with <a href="#head-repair">repair</a>), then for each event: <code>seq++</code>, build the row (timestamp truncated to ms), <code>hashChain = computeChainHashV2(prevHash,row)</code>, next <code>prevHash = hashChain</code>.</p>'],
+ ['Pass 3 — Merkle per tenant','<p>One Merkle tree per tenant per batch over the rows\' <code>hashChain</code>s. Each row gets <code>merkleRoot</code> and its own <code>merkleProof</code>. A PENDING <code>AuditAnchor(fromSeq,toSeq,root)</code> is prepared.</p>'],
+ ['Pass 4 — insert rows','<p><b>One unordered bulk insert</b> for the whole poll (<code>insertAllIgnoringDuplicates</code>): duplicate-key errors are ignored (normal under redelivery); any other error fails the batch. Increments <code>audit.events.persisted</code>.</p>'],
+ ['Pass 4 — move heads','<p>For each tenant, <a href="#cas">compare-and-set</a> the head from what was read to the new tip. A lost CAS throws "Concurrent writer detected" and the batch fails (rows already inserted).</p>'],
+ ['Pass 4 — anchors, quota, ack','<p>Save each PENDING anchor, add bytes to tenant quotas, then <code>ack.acknowledge()</code> — the Kafka offset advances only now. Debug log: <code>Audit batch persisted: polled= admitted= inserted= duplicate=</code>.</p>'],
+ ['On any exception','<p><code>TamperDetectedException</code> is logged as CRITICAL; anything else as "Failed to process audit batch". Both re-throw → the Kafka error handler retries the whole batch with backoff (10 attempts) and finally dead-letters it.</p>']
+]);
+
+/* ---------- API explorer ---------- */
+const ADMIN=[
+ ['POST','/admin/search','body','Filter by userId, userName, actions[], resourceTypes[], resourceId, outcomes[], startTime, endTime, piiAccessedOnly. page ≥0, size 1–100 (default 20), sortBy (default eventTime), sortDirection (default desc). <code>query</code> (free text) → 400. Each item includes whether it is anchored.',
+  '-X POST "$BASE/admin/search" -H "Content-Type: application/json" -d \'{"tenantId":"$T","actions":["DELETE"],"startTime":"2026-12-01T00:00:00Z","page":0,"size":20}\''],
+ ['GET','/admin/stats','query','Totals, anchored vs not, counts by action / outcome / resourceType (aggregations over real values), events in last 24h / 7d / 30d, purge operations.','"$BASE/admin/stats?tenantId=$T"'],
+ ['GET','/admin/users/{userId}/activity','query','One user\'s events, newest first. page, size (1–100).','"$BASE/admin/users/u-1001/activity?tenantId=$T&page=0&size=20"'],
+ ['POST','/admin/correlate','body','correlationType = SESSION | REQUEST | RESOURCE (resourceType default DOCUMENT) | USER_SESSION (startTime/endTime default last 24 h); correlationId required. Returns events in time order, first/last time.',
+  '-X POST "$BASE/admin/correlate" -H "Content-Type: application/json" -d \'{"tenantId":"$T","correlationType":"SESSION","correlationId":"s-91f2"}\''],
+ ['POST','/admin/search/export?format=csv|json','body','Same filters as search; downloads <code>audit-logs-&lt;timestamp&gt;.csv|.json</code>. Hard limit 10,000; effectively limited by size (≤100).',
+  '-X POST "$BASE/admin/search/export?format=csv" -H "Content-Type: application/json" -d \'{"tenantId":"$T","size":100}\' -o audit.csv'],
+ ['GET','/admin/config','query','Tenant\'s master switch, per-action toggles and the catalogue of actions (CREATE, READ, UPDATE, DELETE, SHARE, DOWNLOAD, UPLOAD, LOGIN, LOGOUT, PERMISSION_CHANGE, SIGNATURE_REQUEST_CREATED, SIGNATURE_DOCUMENT_SIGNED, SIGNATURE_DOCUMENT_VIEWED, SIGNATURE_REQUEST_COMPLETED, SIGNATURE_DECLINED).','"$BASE/admin/config?tenantId=$T"'],
+ ['PUT','/admin/config','query','Update master switch and per-action overrides (merged into existing). Refreshes the Redis cache; publishes AUDIT_CONFIG_UPDATED. Reads X-Forwarded-For and User-Agent.',
+  '-X PUT "$BASE/admin/config?tenantId=$T" -H "Content-Type: application/json" -d \'{"auditEnabled":true,"actionToggles":{"READ":false}}\''],
+ ['POST','/admin/purge/preview','query','Dry run: count and cutoff for a retention period (ISO-8601, 90–2555 days) + confirmationCode. Deletes nothing.',
+  '-X POST "$BASE/admin/purge/preview?tenantId=$T" -H "Content-Type: application/json" -d \'{"retentionPeriod":"P365D","reason":"Quarterly retention review","preview":true}\''],
+ ['POST','/admin/purge/execute','query','<b>Deletes.</b> Needs the confirmationCode from preview (same pod!). Records hashBefore/hashAfter, purge record, self-audit event.',
+  '-X POST "$BASE/admin/purge/execute?tenantId=$T" -H "Content-Type: application/json" -d \'{"retentionPeriod":"P365D","reason":"Quarterly retention review","confirmationCode":"CODE"}\''],
+ ['GET','/admin/purge/history','query','Past disposals (manual and automatic), newest first. page, size (1–100).','"$BASE/admin/purge/history?tenantId=$T&page=0&size=20"']
+];
+const VERIFY=[
+ ['GET','/verify/{eventId}','query','Three-check verification of one event → verified, hashChainValid, immudbTxId, failureReason. 409 on tamper.','"$BASE/verify/EVENT_ID?tenantId=$T"'],
+ ['GET','/verify/resource/{resourceType}/{resourceId}','query','Per-row integrity over one resource\'s trail (no continuity check).','"$BASE/verify/resource/DOCUMENT/doc-778?tenantId=$T"'],
+ ['GET','/verify/signature-request/{requestId}','query','Same, scoped to resourceType SIGNATURE_REQUEST.','"$BASE/verify/signature-request/REQ_ID?tenantId=$T"'],
+ ['GET','/integrity-report','query','startTime & endTime (ISO date-time). Totals, verified count, by action/outcome, purges, status INTACT / PARTIAL / UNKNOWN. See limitations.','"$BASE/integrity-report?tenantId=$T&startTime=2026-12-01T00:00:00Z&endTime=2026-12-09T00:00:00Z"'],
+ ['GET','/audit-window','query','Full chain audit of a time window: chainStatus, eventsChecked, failures (≤100 listed), ledger coverage, complete, durationMillis. includeLedger default true.','"$BASE/audit-window?tenantId=$T&startTime=2026-12-08T00:00:00Z&endTime=2026-12-09T00:00:00Z&includeLedger=true"'],
+ ['GET','/proof/{eventId}','query','Raw proof material (hashes, Merkle path, anchor, tx id). 404 if not found.','"$BASE/proof/EVENT_ID?tenantId=$T"'],
+ ['GET','/health','—','Liveness of the verification API (always "healthy" if the app is up).','"$BASE/health"']
+];
+function renderApi(){
+  const base=$('#baseUrl').value.replace(/\/$/,''),T=$('#tenantIn').value;
+  [['#apiAdmin',ADMIN],['#apiVerify',VERIFY]].forEach(([sel,list])=>{
+    const box=$(sel);const open=new Set($$('details',box).filter(d=>d.open).map(d=>d.dataset.k));box.innerHTML='';
+    list.forEach(([m,p,tin,desc,ex])=>{const d=document.createElement('details');d.dataset.k=m+p;if(open.has(m+p))d.open=true;
+      const cls=m==='GET'?'info':m==='POST'?'ok':'warn';
+      const cmd='curl -s '+ex.replace(/\$BASE/g,base).replace(/\$T/g,T);
+      d.innerHTML='<summary><span class="pill '+cls+'">'+m+'</span> <code>'+p+'</code> <span class="small">tenantId via '+tin+'</span></summary><div class="in"><p>'+desc+'</p><pre><code></code></pre></div>';
+      d.querySelector('pre code').textContent=cmd;addCopy(d.querySelector('pre'));box.appendChild(d);});});
+}
+$('#baseUrl').oninput=renderApi;$('#tenantIn').oninput=renderApi;renderApi();
+
+/* ---------- troubleshooting tree ---------- */
+const TREE={
+ start:{q:'In APM (service audit-service → Transactions), do you see AnchorWorker.drainPending?',o:[['Yes','lat'],['No','noworker']]},
+ noworker:{a:'<b>Worker not running.</b> Check <code>teamsync.audit.anchoring.enabled</code> (must be true) and that the pod is the current build. Also check APM time range and that tracing is exported.'},
+ lat:{q:'What is its average latency?',o:[['~0.2 ms, no child spans','skip'],['Several ms or more','pend']]},
+ skip:{q:'Search the pod\'s logs since start-up. Which do you see?',o:[['"ImmuDB unavailable, running in degraded mode"','degraded'],['"Connected to ImmuDB database"','weird'],['Neither','disabled']]},
+ degraded:{a:'<b>Start-up gap (known issue 2).</b> The pod failed to connect at start and will never retry. Make sure ImmuDB is reachable (pods, Service, endpoints, host/port/TLS), then restart the audit-service pods. Confirm: "Connected to ImmuDB database", drainPending latency in ms, PENDING draining.'},
+ weird:{a:'Connected at start but now skipping is unexpected — the client would not become null later. Check that you are looking at the same pod, and inspect <code>audit_anchor_*</code> metrics directly on that pod.'},
+ disabled:{a:'Probably <code>IMMUDB_ENABLED=false</code> on this deployment (also disables the verification API), or the start-up logs are older than your time range. Check the deployment env vars.'},
+ pend:{q:'Run the "Oldest pending anchors" query. What do you see?',o:[['No PENDING / only a few recent','healthy'],['Old PENDING with lastError set','err'],['Old PENDING, lastError empty','silent']]},
+ healthy:{a:'✅ <b>Anchoring is healthy.</b> A few PENDING anchors younger than ~10 s are normal.'},
+ err:{a:'The ledger is rejecting writes. Read <code>lastError</code> and the "Anchor run … failed" log. The oldest failing anchor blocks all others (known issue 3). Fix the cause; it retries every 10 s automatically. If the error is a tamper/proof failure, follow the tamper runbook.'},
+ silent:{a:'Work is being attempted but nothing old is picked up — check that <code>createdAt</code> ordering is sane and that the pods querying are the ones connected. If several pods are running, compare their logs; one connected pod is enough to drain.'}
+};
+function tree(key){const n=TREE[key],box=$('#tree');box.innerHTML='';
+  if(n.q){const q=document.createElement('div');q.className='q';q.textContent=n.q;box.appendChild(q);
+    const o=document.createElement('div');o.className='opts';n.o.forEach(([t,k])=>{const b=document.createElement('button');b.className='btn';b.textContent=t;b.onclick=()=>tree(k);o.appendChild(b);});box.appendChild(o);}
+  else{const a=document.createElement('div');a.className='ans';a.innerHTML=n.a;box.appendChild(a);}
+  if(key!=='start'){const r=document.createElement('button');r.className='btn';r.style.marginTop='10px';r.textContent='↺ Start over';r.onclick=()=>tree('start');box.appendChild(r);}}
+tree('start');
+
+/* deep link after build */
+if(location.hash){const el=document.querySelector(location.hash);if(el)setTimeout(()=>el.scrollIntoView(),50);}
+})();
+</script>
+</body>
+</html>

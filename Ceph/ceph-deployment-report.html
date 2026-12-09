@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TeamSync Ceph S3 — Deployment Report & Production Readiness</title>
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--text:#1d2330;--muted:#5b6475;--border:#e1e5ec;--accent:#ef5c55;--blue:#2b7bb9;--ok:#1f9d55;--warn:#d98a00;--bad:#d64545;--code:#0f1720;--chip:#eef2f8}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;font-size:16px}
+.wrap{max-width:1050px;margin:0 auto;padding:24px 20px 80px}
+header.top{background:linear-gradient(135deg,#1d2330,#2b3a55);color:#fff;padding:30px 20px}
+header.top .wrap{padding:0 20px}
+header.top h1{margin:0 0 6px;font-size:28px}
+header.top p{margin:0;color:#c9d3e3}
+nav.toc{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px 20px;margin:20px 0}
+nav.toc ol{margin:6px 0;columns:2}
+nav.toc a{color:var(--blue);text-decoration:none}
+section{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:22px 28px;margin:20px 0}
+h2{margin-top:0;border-bottom:2px solid var(--border);padding-bottom:6px}
+h2 .n{color:var(--accent);margin-right:6px}
+h3{margin-top:24px}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14.5px}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--chip)}
+code{background:var(--chip);padding:1px 5px;border-radius:4px;font-family:Consolas,Menlo,monospace;font-size:.92em}
+pre{background:var(--code);color:#e6edf3;padding:12px 14px;border-radius:8px;overflow-x:auto;font-size:13.5px;position:relative}
+pre code{background:none;color:inherit;padding:0}
+.copy{position:absolute;top:6px;right:6px;background:#2a3442;color:#dfe7f1;border:none;border-radius:5px;padding:3px 8px;font-size:12px;cursor:pointer}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.done{background:#dff5e8;color:#11643a}.partial{background:#fff1d6;color:#7a4e00}.todo{background:#fde1e1;color:#8a1f1f}.na{background:#e8ecf2;color:#3b4656}
+.must{background:#fde1e1;color:#8a1f1f}.should{background:#fff1d6;color:#7a4e00}.nice{background:#e3f0fb;color:#174a72}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:12px 0}
+.card{border:1px solid var(--border);border-radius:10px;padding:14px;background:var(--bg);text-align:center}
+.card b{display:block;font-size:30px}
+.callout{border-left:4px solid var(--blue);background:var(--chip);padding:10px 14px;border-radius:6px;margin:12px 0}
+.callout.ok{border-color:var(--ok)}.callout.warn{border-color:var(--warn)}.callout.bad{border-color:var(--bad)}
+.hosts{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0}
+.host{flex:1;min-width:200px;border:2px solid var(--border);border-radius:10px;padding:12px;background:var(--bg)}
+.host h4{margin:0 0 6px}
+.d{display:inline-block;padding:2px 7px;border-radius:5px;font-size:12px;margin:2px;font-weight:600;border:1px solid var(--border);background:#fff}
+.d.mon{background:#efe3ff;color:#4b2a85}.d.mgr{background:#e3f3ff;color:#174a72}.d.osd{background:#e6f6ec;color:#14462a}.d.rgw{background:#fdecea;color:#6b1f1a}.d.mon2{background:#f1f3f6;color:#3b4656}
+.filters button{background:var(--chip);border:1px solid var(--border);border-radius:8px;padding:5px 12px;margin:2px;cursor:pointer;font-size:14px}
+.filters button.on{background:var(--text);color:#fff}
+details{border:1px solid var(--border);border-radius:8px;padding:8px 14px;margin:8px 0;background:var(--bg)}
+details summary{cursor:pointer;font-weight:600}
+.step{display:flex;gap:12px;margin:14px 0}
+.step .num{flex:none;width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
+.step .body{flex:1;min-width:0}
+.where{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:6px;background:#e3f0fb;color:#174a72;margin-bottom:4px}
+.where.srv{background:#e6f6ec;color:#14462a}.where.sh{background:#efe3ff;color:#4b2a85}.where.aws{background:#fff1d6;color:#7a4e00}
+@media print{.copy,.filters{display:none}section{break-inside:avoid-page}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<h1>🐙 TeamSync Ceph S3 — Deployment Report & Production Readiness</h1>
+<p>What we built, exactly how we built it, and what is still missing before it can be called production. Written in simple language — no Ceph knowledge required to follow the steps.</p>
+<p style="margin-top:8px;font-size:14px">Cluster: 3 nodes · Ceph 19.2.7 "Squid" · deployed with cephadm · Status at time of writing: <b>HEALTH_OK</b> · Date: 25 Nov 2026</p>
+</div></header>
+
+<div class="wrap">
+
+<nav class="toc"><b>Contents</b>
+<ol>
+<li><a href="#summary">Summary (one page)</a></li>
+<li><a href="#what">What we built</a></li>
+<li><a href="#words">Words you need to know</a></li>
+<li><a href="#before">Before you start</a></li>
+<li><a href="#steps">Step-by-step deployment (what we did)</a></li>
+<li><a href="#verify">How we checked it works</a></li>
+<li><a href="#problems">Problems we hit & fixes</a></li>
+<li><a href="#daily">Daily use: start, stop, connect</a></li>
+<li><a href="#gap">Production readiness: done vs pending</a></li>
+<li><a href="#howto">How to close the gaps</a></li>
+<li><a href="#plan">Recommended roadmap to production</a></li>
+<li><a href="#cleanup">Cleaning up the lab</a></li>
+</ol></nav>
+
+<!-- ================= SUMMARY ================= -->
+<section id="summary">
+<h2><span class="n">1</span>Summary (one page)</h2>
+<p>We built a <b>working Ceph storage cluster</b> on <b>3 virtual servers</b> and turned on its <b>S3 feature</b> (Amazon-S3-compatible object storage). Java services and tools such as the AWS CLI can now create buckets, upload files and download them — the same way they would with MinIO or Amazon S3.</p>
+<div class="cards">
+<div class="card"><b>3</b>servers in 3 separate data centers (zones)</div>
+<div class="card"><b>3</b>copies of every file</div>
+<div class="card"><b>2</b>S3 gateways (if one fails, the other works)</div>
+<div class="card"><b style="color:var(--ok)">✔</b>S3 upload / list / download tested</div>
+</div>
+<div class="callout ok"><b>What it is today:</b> a <b>production-style lab</b>. The <i>design</i> follows production rules (3 monitors, 3 copies, servers in different zones, 2 gateways).</div>
+<div class="callout warn"><b>What it is not yet:</b> a <b>production system</b>. It still needs: HTTPS, a load balancer with a fixed address, bigger disks, monitoring alerts, backups, access policies and a few security hardening steps. See <a href="#gap">Section 9</a> — the readiness score below is calculated automatically from that checklist.</div>
+<div class="cards" id="scoreCards"></div>
+</section>
+
+<!-- ================= WHAT ================= -->
+<section id="what">
+<h2><span class="n">2</span>What we built</h2>
+<h3>The big picture</h3>
+<pre><code>  Developer laptop (Java / AWS CLI / browser)
+          │   secure SSH tunnel  (only allowed admin IPs)
+          ▼
+  ┌──────────────────── AWS, region ap-southeast-2 (Sydney) ────────────────────┐
+  │  ceph1 (zone 2a)            ceph2 (zone 2b)             ceph3 (zone 2c)      │
+  │  MON · MGR(active) · OSD    MON · MGR(standby) · OSD    MON · OSD           │
+  │  Dashboard                   RGW (S3) :8080              RGW (S3) :8080      │
+  │  20 GB data disk             20 GB data disk             20 GB data disk     │
+  └──────────────────────────────────────────────────────────────────────────────┘
+          every file is stored 3 times — one copy in each zone</code></pre>
+
+<h3>The servers</h3>
+<div class="hosts">
+<div class="host"><h4>ceph1 · zone ap-southeast-2a</h4>Private IP <code>172.31.6.44</code><br><span class="d mon">MON</span><span class="d mgr">MGR active</span><span class="d osd">OSD</span><span class="d mon2">Dashboard</span><span class="d mon2">Prometheus/Grafana</span></div>
+<div class="host"><h4>ceph2 · zone ap-southeast-2b</h4>Private IP <code>172.31.41.72</code><br><span class="d mon">MON</span><span class="d mgr">MGR standby</span><span class="d osd">OSD</span><span class="d rgw">RGW :8080</span></div>
+<div class="host"><h4>ceph3 · zone ap-southeast-2c</h4>Private IP <code>172.31.20.95</code><br><span class="d mon">MON</span><span class="d osd">OSD</span><span class="d rgw">RGW :8080</span></div>
+</div>
+
+<table>
+<tr><th>Item</th><th>Value</th></tr>
+<tr><td>Cloud / region</td><td>AWS Free plan · Asia Pacific (Sydney) <code>ap-southeast-2</code> (the free plan only allows one region)</td></tr>
+<tr><td>Server type</td><td><code>m7i-flex.large</code> — 2 vCPU, 8 GB RAM (free-plan eligible)</td></tr>
+<tr><td>Operating system</td><td>Ubuntu Server 24.04 LTS</td></tr>
+<tr><td>Disks per server</td><td>20 GB system disk + <b>20 GB empty data disk</b> for Ceph (gp3, "delete on termination" = yes)</td></tr>
+<tr><td>Total raw space</td><td>60 GB (3 × 20 GB) → about <b>20 GB usable</b> because everything is stored 3 times</td></tr>
+<tr><td>Ceph version</td><td>19.2.7 "Squid" (containers from <code>quay.io/ceph/ceph:v19</code>)</td></tr>
+<tr><td>Installer</td><td><b>cephadm</b> (official Ceph tool; runs every Ceph part as a container with podman)</td></tr>
+<tr><td>Firewall</td><td>AWS security group <code>ceph-lab-sg</code>: SSH only from listed admin IPs; servers may talk freely to each other; nothing else open</td></tr>
+<tr><td>S3 gateway</td><td>Service <code>rgw.s3</code> on ceph2 + ceph3, port 8080, plain HTTP (inside private network)</td></tr>
+<tr><td>S3 user</td><td><code>dev-teamsync-file-service</code> (display name "TeamSync DEV - File Service")</td></tr>
+<tr><td>Test bucket</td><td><code>dev-teamsync-documents</code></td></tr>
+<tr><td>Access from laptop</td><td>SSH tunnel → Dashboard <code>https://localhost:8443</code>, S3 endpoint <code>http://localhost:8080</code></td></tr>
+</table>
+</section>
+
+<!-- ================= WORDS ================= -->
+<section id="words">
+<h2><span class="n">3</span>Words you need to know (simple version)</h2>
+<table>
+<tr><th>Word</th><th>Simple meaning</th></tr>
+<tr><td>Ceph</td><td>Software that joins many servers' disks into one big, safe storage system.</td></tr>
+<tr><td>Node / host</td><td>One server in the cluster.</td></tr>
+<tr><td>MON (monitor)</td><td>The "board of directors" — keeps the cluster map and votes. 3 of them; 2 must agree.</td></tr>
+<tr><td>MGR (manager)</td><td>Collects statistics and runs the web dashboard. 1 active + 1 standby.</td></tr>
+<tr><td>OSD</td><td>The worker that stores data on one disk. One per data disk.</td></tr>
+<tr><td>RGW</td><td>The S3 gateway — the part apps talk to for buckets and files.</td></tr>
+<tr><td>Pool</td><td>A storage area with rules (e.g., "keep 3 copies").</td></tr>
+<tr><td>cephadm</td><td>The official installer / manager tool.</td></tr>
+<tr><td>Bootstrap</td><td>Creating the very first piece of a new cluster on one server.</td></tr>
+<tr><td>HEALTH_OK / HEALTH_WARN</td><td>Green / yellow cluster status.</td></tr>
+<tr><td>Security group</td><td>AWS firewall around the servers.</td></tr>
+<tr><td>SSH tunnel</td><td>A secure "pipe" from your laptop to a private port on the server.</td></tr>
+<tr><td>Access key / Secret key</td><td>Username / password for S3. Never share the secret.</td></tr>
+</table>
+</section>
+
+<!-- ================= BEFORE ================= -->
+<section id="before">
+<h2><span class="n">4</span>Before you start</h2>
+<h3>You need</h3>
+<ul>
+<li>An AWS account (we used the <b>Free plan</b>: $100 credits, no card charges unless you upgrade).</li>
+<li>A laptop with <b>Git Bash</b> (or any terminal with <code>ssh</code>). Optional: AWS CLI, Java 21 + Maven.</li>
+<li>About 2 hours.</li>
+</ul>
+<h3>Know which window you are in</h3>
+<p>Every command below is labelled with <b>where</b> to run it. Running a command in the wrong place is the most common mistake.</p>
+<table>
+<tr><th>Label</th><th>Prompt looks like</th><th>Meaning</th></tr>
+<tr><td><span class="where aws">AWS CONSOLE</span></td><td>web browser</td><td>Clicks in the AWS website</td></tr>
+<tr><td><span class="where">LAPTOP</span></td><td><code>user@PC MINGW64 ~ $</code></td><td>Your own computer</td></tr>
+<tr><td><span class="where srv">SERVER</span></td><td><code>ubuntu@ceph1:~$</code></td><td>Logged in to a Ceph server</td></tr>
+<tr><td><span class="where sh">CEPH SHELL</span></td><td><code>root@ceph1:/#</code></td><td>Inside <code>sudo cephadm shell</code> on ceph1 — for all <code>ceph</code> and <code>radosgw-admin</code> commands</td></tr>
+</table>
+<div class="callout warn"><b>Rule for placeholders:</b> text like <code>&lt;CEPH1-PUBLIC-IP&gt;</code> is something <b>you replace</b> — and the <code>&lt; &gt;</code> disappear. Example: <code>ubuntu@&lt;CEPH1-PUBLIC-IP&gt;</code> → <code>ubuntu@54.206.245.51</code>.</div>
+</section>
+
+<!-- ================= STEPS ================= -->
+<section id="steps">
+<h2><span class="n">5</span>Step-by-step deployment (exactly what we did)</h2>
+
+<h3>Part A — Prepare AWS</h3>
+<div class="step"><div class="num">1</div><div class="body"><span class="where aws">AWS CONSOLE</span>
+<p><b>Secure the account.</b> Turn on MFA (two-step login) for your sign-in. Never click "Upgrade plan" or "Activate advanced features" if you want zero charges.</p></div></div>
+
+<div class="step"><div class="num">2</div><div class="body"><span class="where aws">AWS CONSOLE</span>
+<p><b>Use the allowed region.</b> Our free plan is locked to <b>Sydney (ap-southeast-2)</b>. Everything is created there.</p></div></div>
+
+<div class="step"><div class="num">3</div><div class="body"><span class="where aws">AWS CONSOLE</span>
+<p><b>Create an SSH key pair:</b> EC2 → Key Pairs → Create → name <code>ceph-lab-key</code>, type ED25519, format .pem. Save the file to <code>C:\Users\&lt;you&gt;\.ssh\ceph-lab-key.pem</code>. This file is your login — keep it private.</p></div></div>
+
+<div class="step"><div class="num">4</div><div class="body"><span class="where aws">AWS CONSOLE</span>
+<p><b>Create the firewall (security group)</b> <code>ceph-lab-sg</code>:</p>
+<table>
+<tr><th>Rule</th><th>Type</th><th>Source</th><th>Why</th></tr>
+<tr><td>1</td><td>All traffic</td><td><code>ceph-lab-sg</code> itself</td><td>The 3 servers can talk to each other</td></tr>
+<tr><td>2+</td><td>SSH (22)</td><td>Your public IP <code>/32</code> — one rule per place you work from (home, office…)</td><td>Only you can log in</td></tr>
+</table>
+<p>Find your public IP at <code>https://checkip.amazonaws.com</code>. Some offices have <b>more than one</b> public IP — add each one.</p></div></div>
+
+<div class="step"><div class="num">5</div><div class="body"><span class="where aws">AWS CONSOLE</span>
+<p><b>Launch 3 servers</b> (EC2 → Launch instance), one at a time:</p>
+<table>
+<tr><th>Setting</th><th>Value</th></tr>
+<tr><td>Name</td><td><code>ceph1</code> / <code>ceph2</code> / <code>ceph3</code></td></tr>
+<tr><td>Image (AMI)</td><td><b>Ubuntu Server 24.04 LTS</b>, 64-bit x86 (choose this <i>first</i> — changing it later resets storage & firewall)</td></tr>
+<tr><td>Instance type</td><td><code>m7i-flex.large</code> ("Free tier eligible")</td></tr>
+<tr><td>Key pair</td><td><code>ceph-lab-key</code></td></tr>
+<tr><td>Subnet</td><td>ceph1 → <code>ap-southeast-2a</code>, ceph2 → <code>2b</code>, ceph3 → <code>2c</code></td></tr>
+<tr><td>Public IP</td><td>Enable</td></tr>
+<tr><td>Firewall</td><td>Existing security group <code>ceph-lab-sg</code></td></tr>
+<tr><td>Storage</td><td>Root 20 GiB gp3 + <b>Add new volume</b> 20 GiB gp3 (empty, no snapshot) · Delete on termination: Yes</td></tr>
+</table></div></div>
+
+<h3>Part B — Prepare the 3 servers</h3>
+<div class="step"><div class="num">6</div><div class="body"><span class="where">LAPTOP</span>
+<p><b>Log in</b> to each server (one terminal window per server):</p>
+<pre><code>ssh -i ~/.ssh/ceph-lab-key.pem -o ServerAliveInterval=30 ubuntu@&lt;CEPH1-PUBLIC-IP&gt;</code></pre>
+<p><code>ServerAliveInterval=30</code> stops idle connections from dropping.</p></div></div>
+
+<div class="step"><div class="num">7</div><div class="body"><span class="where srv">SERVER — each one</span>
+<p><b>Name the server, install basics, list the other servers:</b></p>
+<pre><code>sudo hostnamectl set-hostname ceph1      # ceph2 / ceph3 on the others
+
+sudo apt update
+sudo apt install -y podman lvm2 chrony
+
+sudo tee -a /etc/hosts &lt;&lt;EOF
+172.31.6.44   ceph1
+172.31.41.72  ceph2
+172.31.20.95  ceph3
+EOF
+
+ping -c 2 ceph1 && ping -c 2 ceph2 && ping -c 2 ceph3
+timedatectl | grep synchronized          # must say: yes
+lsblk                                    # you should see an empty 20G disk (nvme1n1)</code></pre>
+<p><i>podman</i> runs containers, <i>lvm2</i> prepares disks, <i>chrony</i> keeps clocks in sync (Ceph needs this). Use <b>your</b> private IPs (see EC2 → Instances).</p></div></div>
+
+<h3>Part C — Install Ceph</h3>
+<div class="step"><div class="num">8</div><div class="body"><span class="where srv">SERVER — ceph1 only</span>
+<p><b>Create the cluster (bootstrap)</b> inside <code>tmux</code> so a dropped connection can't break it:</p>
+<pre><code>tmux new -s ceph
+sudo apt install -y cephadm
+sudo cephadm bootstrap --mon-ip 172.31.6.44</code></pre>
+<p>Takes 3–5 minutes. At the end it prints the <b>dashboard URL, user <code>admin</code> and a password</b> — write them down (you must change the password at first login). If disconnected: <code>tmux attach -t ceph</code>.</p></div></div>
+
+<div class="step"><div class="num">9</div><div class="body"><span class="where sh">CEPH SHELL — ceph1</span>
+<p><b>Open the Ceph command shell and fix the network setting:</b></p>
+<pre><code>sudo cephadm shell                                   # prompt becomes root@ceph1:/#
+ceph config set mon public_network 172.31.0.0/16
+ceph config get mon public_network                   # → 172.31.0.0/16
+exit</code></pre>
+<p>Why: each AWS zone has its own subnet. Bootstrap only saw ceph1's subnet, which would stop monitors starting on ceph2/ceph3.</p></div></div>
+
+<div class="step"><div class="num">10</div><div class="body"><span class="where srv">SERVER</span>
+<p><b>Let ceph1 manage the other two.</b> On ceph1 print the key:</p>
+<pre><code>sudo cat /etc/ceph/ceph.pub</code></pre>
+<p>Copy the whole line. On <b>ceph2</b> and <b>ceph3</b>:</p>
+<pre><code>echo "PASTE-THE-WHOLE-LINE-HERE" | sudo tee -a /root/.ssh/authorized_keys</code></pre></div></div>
+
+<div class="step"><div class="num">11</div><div class="body"><span class="where sh">CEPH SHELL — ceph1</span>
+<p><b>Add the servers, monitors, managers and disks:</b></p>
+<pre><code>sudo cephadm shell
+ceph orch host add ceph2 172.31.41.72
+ceph orch host add ceph3 172.31.20.95
+ceph orch host ls                                     # 3 hosts
+
+ceph orch apply mon --placement="ceph1,ceph2,ceph3"   # 3 monitors
+ceph orch apply mgr --placement="ceph1,ceph2"         # 2 managers
+
+ceph orch device ls --refresh                         # each host: 20G disk "Available: Yes"
+ceph orch apply osd --all-available-devices           # turn empty disks into OSDs
+
+ceph -s                                               # wait 2–3 min → HEALTH_OK, 3 osds up
+ceph osd tree</code></pre></div></div>
+
+<h3>Part D — Turn on S3</h3>
+<div class="step"><div class="num">12</div><div class="body"><span class="where sh">CEPH SHELL — ceph1</span>
+<p><b>Start 2 S3 gateways</b> (on ceph2 and ceph3, port 8080):</p>
+<pre><code>ceph orch apply rgw s3 --placement="2 ceph2 ceph3" --port=8080
+ceph orch ps --daemon-type rgw          # 2 × running
+curl http://ceph2:8080                  # small XML reply = S3 is alive
+curl http://ceph3:8080</code></pre></div></div>
+
+<div class="step"><div class="num">13</div><div class="body"><span class="where sh">CEPH SHELL — ceph1</span>
+<p><b>Create an S3 user for the application</b> (naming: <code>&lt;env&gt;-teamsync-&lt;service&gt;</code>):</p>
+<pre><code>radosgw-admin user create --uid=dev-teamsync-file-service --display-name="TeamSync DEV - File Service"</code></pre>
+<p>Save the <code>access_key</code> and <code>secret_key</code> from the output in a password manager. 🔒 Never paste the secret into chats, tickets or code.</p></div></div>
+
+<div class="step"><div class="num">14</div><div class="body"><span class="where">LAPTOP</span>
+<p><b>Open the secure tunnel</b> (keep this window open; it shows no output when working):</p>
+<pre><code>ssh -i ~/.ssh/ceph-lab-key.pem -o ServerAliveInterval=30 -N -L 8443:localhost:8443 -L 8080:ceph2:8080 ubuntu@&lt;CEPH1-PUBLIC-IP&gt;</code></pre>
+<p>Now on your laptop: <b>Dashboard</b> = <code>https://localhost:8443</code> (accept the certificate warning) · <b>S3 endpoint</b> = <code>http://localhost:8080</code>.</p></div></div>
+
+<div class="step"><div class="num">15</div><div class="body"><span class="where">LAPTOP — second window</span>
+<p><b>Test S3 with the AWS CLI:</b></p>
+<pre><code>aws configure --profile ceph-lab       # keys from step 13 · region: us-east-1 · output: json
+EP="--endpoint-url http://localhost:8080 --profile ceph-lab"
+aws $EP s3 mb s3://dev-teamsync-documents
+echo "hello from ceph s3" &gt; hello.txt
+aws $EP s3 cp hello.txt s3://dev-teamsync-documents/test/hello.txt
+aws $EP s3 ls s3://dev-teamsync-documents --recursive
+aws $EP s3 cp s3://dev-teamsync-documents/test/hello.txt -</code></pre></div></div>
+
+<div class="step"><div class="num">16</div><div class="body"><span class="where">APPLICATION</span>
+<p><b>Connect a Java service</b> (AWS SDK v2) with these settings:</p>
+<table>
+<tr><th>Setting</th><th>Value</th></tr>
+<tr><td>endpoint</td><td><code>http://localhost:8080</code> (lab, via tunnel)</td></tr>
+<tr><td>region</td><td><code>us-east-1</code> (any value; Ceph ignores it)</td></tr>
+<tr><td>path-style</td><td><code>forcePathStyle(true)</code></td></tr>
+<tr><td>checksums</td><td><code>requestChecksumCalculation(WHEN_REQUIRED)</code>, <code>responseChecksumValidation(WHEN_REQUIRED)</code></td></tr>
+<tr><td>keys</td><td>from environment variables / secrets — never hard-coded</td></tr>
+</table></div></div>
+</section>
+
+<!-- ================= VERIFY ================= -->
+<section id="verify">
+<h2><span class="n">6</span>How we checked it works</h2>
+<table>
+<tr><th>Check</th><th>Command / place</th><th>Result we saw</th></tr>
+<tr><td>Cluster health</td><td><code>ceph -s</code></td><td><span class="pill done">HEALTH_OK</span></td></tr>
+<tr><td>Monitors</td><td><code>ceph -s</code></td><td>3 daemons, quorum ceph1, ceph2, ceph3</td></tr>
+<tr><td>Managers</td><td><code>ceph -s</code></td><td>ceph1 active, ceph2 standby</td></tr>
+<tr><td>Disks (OSDs)</td><td><code>ceph osd tree</code></td><td>3 OSDs up & in, one per host</td></tr>
+<tr><td>Data health</td><td><code>ceph -s</code></td><td>129 PGs active+clean</td></tr>
+<tr><td>S3 gateways</td><td><code>ceph orch ps --daemon-type rgw</code></td><td>2 running (ceph2, ceph3)</td></tr>
+<tr><td>S3 upload / list / download</td><td>AWS CLI test (step 15)</td><td>✔ bucket created, file uploaded, listed and read back</td></tr>
+<tr><td>Survives stop/start</td><td>Stopped all 3 overnight, started next day</td><td>✔ came back to HEALTH_OK automatically</td></tr>
+<tr><td>Dashboard</td><td><code>https://localhost:8443</code></td><td>✔ shows 3 hosts, 3 monitors, 2 managers</td></tr>
+<tr><td>Losing one server while running</td><td>Stop ceph3, run <code>ceph -s</code> and an upload</td><td><span class="pill todo">Not yet tested</span> — should be done before go-live</td></tr>
+</table>
+</section>
+
+<!-- ================= PROBLEMS ================= -->
+<section id="problems">
+<h2><span class="n">7</span>Problems we hit & how we fixed them</h2>
+<table>
+<tr><th>Problem</th><th>Why it happened</th><th>Fix</th></tr>
+<tr><td>Could not choose the Mumbai region</td><td>AWS Free plan allows only one assigned region</td><td>Used Sydney (ap-southeast-2). Did <b>not</b> click "Activate advanced features" (that is the paid upgrade).</td></tr>
+<tr><td>AMI changed from 26.04 to 24.04 reset settings</td><td>Changing the OS image resets storage & firewall in the launch form</td><td>Pick the OS first, then the other settings</td></tr>
+<tr><td>SSH window closed "Connection reset by peer"</td><td>Idle connection was dropped</td><td>Use <code>-o ServerAliveInterval=30</code> and run long jobs in <code>tmux</code></td></tr>
+<tr><td><code>sudo ceph -s</code> on the server gave "Malformed input / keyring not found"</td><td>Ubuntu's <code>ceph-common</code> tools (19.2.3) are older than the cluster (19.2.7) and can't read the new key format</td><td>Always use <code>sudo cephadm shell</code> — its tools match the cluster version</td></tr>
+<tr><td>Monitors would not start on ceph2/ceph3 (prevented)</td><td>Bootstrap set the "public network" to ceph1's subnet only</td><td><code>ceph config set mon public_network 172.31.0.0/16</code></td></tr>
+<tr><td><code>radosgw-admin: command not found</code></td><td>Command was typed on the laptop</td><td>Run it inside the CEPH SHELL on ceph1</td></tr>
+<tr><td><code>syntax error near unexpected token newline</code></td><td>Placeholder <code>&lt;OLD_ACCESS_KEY&gt;</code> typed literally</td><td>Replace placeholders and remove <code>&lt; &gt;</code></td></tr>
+<tr><td>AWS CLI: "region doesn't match a supported format"</td><td>Typed <code>region us-east-1</code> instead of <code>us-east-1</code></td><td>Re-run <code>aws configure</code> and type only the value</td></tr>
+<tr><td>SSH timed out from the office</td><td>Office uses a different (and <b>two</b> rotating) public IPs</td><td>Added one SSH rule per IP (home, office, office-2)</td></tr>
+<tr><td>Secret key was pasted in a chat</td><td>Human error</td><td>Rotated the key: created a new key, removed the old one</td></tr>
+</table>
+</section>
+
+<!-- ================= DAILY ================= -->
+<section id="daily">
+<h2><span class="n">8</span>Daily use: start, stop, connect</h2>
+<h3>Start (each session)</h3>
+<ol>
+<li><span class="where aws">AWS CONSOLE</span> EC2 → Instances → select <b>all 3</b> → Instance state → <b>Start</b>. Wait for "3/3 checks passed". Start all three together.</li>
+<li>Copy ceph1's new <b>Public IPv4</b> (it changes every start; private IPs never change).</li>
+<li><span class="where">LAPTOP</span> Open the tunnel (step 14) with the new IP.</li>
+<li>Dashboard: <code>https://localhost:8443</code> · S3: <code>http://localhost:8080</code>.</li>
+<li>Optional check: <code>ssh … ubuntu@&lt;IP&gt;</code> → <code>sudo cephadm shell</code> → <code>ceph -s</code>. A short HEALTH_WARN right after start is normal; wait 2–3 min.</li>
+</ol>
+<h3>Stop (end of session)</h3>
+<ol>
+<li>Close the tunnel (<kbd>Ctrl+C</kbd>).</li>
+<li><span class="where aws">AWS CONSOLE</span> select all 3 → Instance state → <b>Stop</b> (never "Terminate").</li>
+</ol>
+<h3>If something doesn't connect</h3>
+<table>
+<tr><th>Symptom</th><th>Fix</th></tr>
+<tr><td>SSH times out</td><td>Your public IP changed → check <code>https://checkip.amazonaws.com</code> and update the SSH rule in <code>ceph-lab-sg</code></td></tr>
+<tr><td>Dashboard doesn't open</td><td>Active manager moved to ceph2 → <code>ceph mgr stat</code>; tunnel with <code>-L 8443:ceph2:8443</code></td></tr>
+<tr><td>S3 "connection refused"</td><td>Tunnel window closed, or ceph2 down → use <code>-L 8080:ceph3:8080</code></td></tr>
+</table>
+</section>
+
+<!-- ================= GAP ================= -->
+<section id="gap">
+<h2><span class="n">9</span>Production readiness: done vs pending</h2>
+<p>Legend: <span class="pill done">Done</span> <span class="pill partial">Partial</span> <span class="pill todo">Not done</span> · Priority: <span class="pill must">Must</span> = required before production, <span class="pill should">Should</span> = strongly recommended, <span class="pill nice">Nice</span> = improves operations.</p>
+<div class="filters">
+<button class="on" data-f="all">All</button><button data-f="done">Done</button><button data-f="partial">Partial</button><button data-f="todo">Not done</button><button data-f="must">Must only</button>
+</div>
+<table id="gapTable">
+<thead><tr><th>Area</th><th>Item</th><th>Status</th><th>Priority</th><th>Notes</th></tr></thead>
+<tbody>
+<!-- Architecture -->
+<tr data-s="done" data-p="must"><td>Architecture</td><td>3 monitors in separate failure zones</td><td><span class="pill done">Done</span></td><td><span class="pill must">Must</span></td><td>Quorum survives 1 server loss</td></tr>
+<tr data-s="done" data-p="must"><td>Architecture</td><td>2 managers (active + standby)</td><td><span class="pill done">Done</span></td><td><span class="pill must">Must</span></td><td></td></tr>
+<tr data-s="done" data-p="must"><td>Architecture</td><td>3 copies of data, one per server/zone</td><td><span class="pill done">Done</span></td><td><span class="pill must">Must</span></td><td>size 3 / min_size 2, failure domain = host</td></tr>
+<tr data-s="done" data-p="must"><td>Architecture</td><td>Official installer (cephadm), containerised</td><td><span class="pill done">Done</span></td><td><span class="pill must">Must</span></td><td></td></tr>
+<tr data-s="done" data-p="must"><td>Architecture</td><td>Time synchronisation (chrony)</td><td><span class="pill done">Done</span></td><td><span class="pill must">Must</span></td><td></td></tr>
+<tr data-s="todo" data-p="should"><td>Architecture</td><td>4th (or more) storage server</td><td><span class="pill todo">Not done</span></td><td><span class="pill should">Should</span></td><td>With only 3 servers, Ceph can't rebuild the 3rd copy while one server is down</td></tr>
+<tr data-s="todo" data-p="must"><td>Capacity</td><td>Real disk sizes from a capacity plan</td><td><span class="pill todo">Not done</span></td><td><span class="pill must">Must</span></td><td>Lab has ~20 GB usable. Size from expected data × 3 (or EC) + growth + failure headroom</td></tr>
+<tr data-s="todo" data-p="must"><td>Capacity</td><td>Production-size servers (CPU/RAM)</td><td><span class="pill todo">Not done</span></td><td><span class="pill must">Must</span></td><td>2 vCPU / 8 GB is lab-size; plan ~4–5 GB RAM per OSD + MON/MGR/RGW + OS</td></tr>
+<tr data-s="todo" data-p="should"><td>Capacity</td><td>Fast (SSD/NVMe) pool for bucket index & metadata</td><td><span class="pill todo">Not done</span></td><td><span class="pill should">Should</span></td><td>All pools currently on the same disks</td></tr>
+<tr data-s="todo" data-p="nice"><td>Capacity</td><td>Erasure-coded data pool to save space</td><td><span class="pill todo">Not done</span></td><td><span class="pill nice">Nice</span></td><td>Needs ≥6–7 servers (e.g., EC 4+2)</td></tr>
+<!-- Network -->
+<tr data-s="done" data-p="must"><td>Network</td><td>Private network for cluster traffic; public network covers all servers</td><td><span class="pill done">Done</span></td><td><span class="pill must">Must</span></td><td>public_network = 172.31.0.0/16</td></tr>
+<tr data-s="todo" data-p="nice"><td>Network</td><td>Separate cluster (replication) network</td><td><span class="pill todo">Not done</span></td><td><span class="pill nice">Nice</span></td><td>Useful at scale / heavy writes</td></tr>
+<tr data-s="todo" data-p="must"><td>Network</td><td>Network reachable from the application platform (e.g., OpenShift)</td><td><span class="pill todo">Not done</span></td><td><span class="pill must">Must</span></td><td>Today only reachable via SSH tunnel from admin laptops. Production cluster should be inside the company network/VPN</td></tr>
+<!-- S3 access -->
+<tr data-s="done" data-p="must"><td>S3 service</td><td>2 S3 gateways (RGW) on different servers</td><td><span class="pill done">Done</span></td><td><span class="pill must">Must</span></td><td>ceph2 + ceph3, port 8080</td></tr>
+<tr data-s="todo" data-p="must"><td>S3 service</td><td>Load balancer with one fixed address in front of the gateways</td><td><span class="pill todo">Not done</span></td><td><span class="pill must">Must</span></td><td>Clients currently pick a gateway themselves (tunnel to ceph2)</td></tr>
+<tr data-s="todo" data-p="must"><td>S3 service</td><td>DNS name, e.g. <code>s3.teamsync.company.lan</code></td><td><span class="pill todo">Not done</span></td><td><span class="pill must">Must</span></td><td>Apps should never use IPs</td></tr>
+<tr data-s="todo" data-p="must"><td>S3 service</td><td>HTTPS (TLS certificate) for S3</td><td><span class="pill todo">Not done</span></td><td><span class="pill must">Must</span></td><td>Currently plain HTTP inside the private network + SSH tunnel</td></tr>
+<tr data-s="done" data-p="must"><td>S3 service</td><td>S3 tested end-to-end (create bucket, upload, list, download)</td><td><span class="pill done">Done</span></td><td><span class="pill must">Must</span></td><td>AWS CLI</td></tr>
+<tr data-s="partial" data-p="must"><td>S3 service</td><td>Java service connected and tested</td><td><span class="pill partial">Partial</span></td><td><span class="pill must">Must</span></td><td>Settings & code prepared; real service not yet run against Ceph</td></tr>
+<!-- S3 users & data -->
+<tr data-s="done" data-p="must"><td>S3 users</td><td>Separate S3 user per service + naming convention</td><td><span class="pill done">Done</span></td><td><span class="pill must">Must</span></td><td><code>dev-teamsync-file-service</code></td></tr>
+<tr data-s="done" data-p="must"><td>S3 users</td><td>Key rotation process proven</td><td><span class="pill done">Done</span></td><td><span class="pill must">Must</span></td><td>Old leaked key removed</td></tr>
+<tr data-s="partial" data-p="must"><td>S3 users</td><td>Keys stored in a secret manager / Kubernetes Secret</td><td><span class="pill partial">Partial</span></td><td><span class="pill must">Must</span></td><td>Currently in a local AWS CLI profile / notes</td></tr>
+<tr data-s="todo" data-p="must"><td>S3 users</td><td>Quotas per user/bucket</td><td><span class="pill todo">Not done</span></td><td><span class="pill must">Must</span></td><td>Prevents one app filling the cluster</td></tr>
+<tr data-s="todo" data-p="should"><td>S3 users</td><td>Bucket policies for shared/read-only access</td><td><span class="pill todo">Not done</span></td><td><span class="pill should">Should</span></td><td></td></tr>
+<tr data-s="todo" data-p="should"><td>S3 data</td><td>Versioning on important buckets</td><td><span class="pill todo">Not done</span></td><td><span class="pill should">Should</span></td><td>Protects from accidental overwrite/delete</td></tr>
+<tr data-s="todo" data-p="should"><td>S3 data</td><td>Lifecycle rules (expire temp data, abort failed uploads)</td><td><span class="pill todo">Not done</span></td><td><span class="pill should">Should</span></td><td></td></tr>
+<tr data-s="todo" data-p="nice"><td>S3 data</td><td>Object Lock (WORM) for backups/compliance</td><td><span class="pill todo">Not done</span></td><td><span class="pill nice">Nice</span></td><td>Must be chosen when creating the bucket</td></tr>
+<tr data-s="todo" data-p="nice"><td>S3 data</td><td>Rate limits per user</td><td><span class="pill todo">Not done</span></td><td><span class="pill nice">Nice</span></td><td></td></tr>
+<tr data-s="todo" data-p="nice"><td>S3 UI</td><td>End-user S3 browser (e.g., Filestash) for developers</td><td><span class="pill todo">Not done</span></td><td><span class="pill nice">Nice</span></td><td>Ceph has no built-in per-user S3 browser</td></tr>
+<!-- Security -->
+<tr data-s="done" data-p="must"><td>Security</td><td>Firewall: SSH only from known IPs, nothing public</td><td><span class="pill done">Done</span></td><td><span class="pill must">Must</span></td><td>Dashboard & S3 not exposed to the internet</td></tr>
+<tr data-s="done" data-p="must"><td>Security</td><td>Dashboard admin password changed from bootstrap default</td><td><span class="pill done">Done</span></td><td><span class="pill must">Must</span></td><td></td></tr>
+<tr data-s="partial" data-p="must"><td>Security</td><td>Cloud account MFA</td><td><span class="pill partial">Partial</span></td><td><span class="pill must">Must</span></td><td>Recommended & guided; confirm it is enabled</td></tr>
+<tr data-s="todo" data-p="must"><td>Security</td><td>Personal dashboard accounts with roles (no shared admin); SSO</td><td><span class="pill todo">Not done</span></td><td><span class="pill must">Must</span></td><td>Only the built-in admin exists</td></tr>
+<tr data-s="todo" data-p="should"><td>Security</td><td>Encryption at rest (disk / OSD encryption)</td><td><span class="pill todo">Not done</span></td><td><span class="pill should">Should</span></td><td>EBS volumes unencrypted; OSD dm-crypt not enabled</td></tr>
+<tr data-s="todo" data-p="should"><td>Security</td><td>Trusted TLS certificate for the dashboard</td><td><span class="pill todo">Not done</span></td><td><span class="pill should">Should</span></td><td>Self-signed now (browser warning)</td></tr>
+<tr data-s="todo" data-p="should"><td>Security</td><td>Server hardening (OS patching plan, minimal packages, SSH config)</td><td><span class="pill todo">Not done</span></td><td><span class="pill should">Should</span></td><td>Extra package <code>docker.io</code> came with cephadm; old <code>ceph-common</code> on host</td></tr>
+<!-- Operations -->
+<tr data-s="partial" data-p="must"><td>Monitoring</td><td>Prometheus + Grafana + Alertmanager running</td><td><span class="pill partial">Partial</span></td><td><span class="pill must">Must</span></td><td>Installed by default, but alerts are not sent anywhere</td></tr>
+<tr data-s="todo" data-p="must"><td>Monitoring</td><td>Alerts routed to email/Teams/on-call</td><td><span class="pill todo">Not done</span></td><td><span class="pill must">Must</span></td><td></td></tr>
+<tr data-s="todo" data-p="must"><td>Resilience</td><td>Failure test: switch off one server under load</td><td><span class="pill todo">Not done</span></td><td><span class="pill must">Must</span></td><td>Expected: HEALTH_WARN, S3 keeps working</td></tr>
+<tr data-s="todo" data-p="must"><td>Backup / DR</td><td>Backup or second-site replication (multisite)</td><td><span class="pill todo">Not done</span></td><td><span class="pill must">Must</span></td><td>3 copies ≠ backup</td></tr>
+<tr data-s="todo" data-p="should"><td>Operations</td><td>Runbooks: disk replacement, host maintenance, upgrade</td><td><span class="pill todo">Not done</span></td><td><span class="pill should">Should</span></td><td>Commands are in the Ceph guide; need tested procedures</td></tr>
+<tr data-s="partial" data-p="should"><td>Operations</td><td>Deployment documented and repeatable</td><td><span class="pill partial">Partial</span></td><td><span class="pill should">Should</span></td><td>This document. Next: service-spec YAML / Infrastructure-as-Code</td></tr>
+<tr data-s="todo" data-p="nice"><td>Operations</td><td>Stable public/admin address (no IP change on restart)</td><td><span class="pill todo">Not done</span></td><td><span class="pill nice">Nice</span></td><td>Lab only issue — production uses internal DNS</td></tr>
+<tr data-s="todo" data-p="should"><td>Operations</td><td>Benchmark with realistic S3 load</td><td><span class="pill todo">Not done</span></td><td><span class="pill should">Should</span></td><td>e.g., <code>warp</code> tool</td></tr>
+<tr data-s="na" data-p="nice"><td>Support</td><td>Commercial support contract (IBM / Red Hat ODF) if required</td><td><span class="pill na">Decision</span></td><td><span class="pill nice">Nice</span></td><td>Business decision</td></tr>
+</tbody></table>
+</section>
+
+<!-- ================= HOWTO ================= -->
+<section id="howto">
+<h2><span class="n">10</span>How to close the gaps (simple instructions)</h2>
+<details open><summary>1. Quotas for an S3 user</summary>
+<pre><code>radosgw-admin quota set --quota-scope=user --uid=dev-teamsync-file-service --max-size=50G
+radosgw-admin quota enable --quota-scope=user --uid=dev-teamsync-file-service</code></pre></details>
+<details><summary>2. Load balancer + HTTPS + DNS for S3</summary>
+<p><b>On-premises</b>: use cephadm's built-in "ingress" (HAProxy + virtual IP):</p>
+<pre><code># ingress.yaml
+service_type: ingress
+service_id: rgw.s3
+placement:
+  hosts: [ceph2, ceph3]
+spec:
+  backend_service: rgw.s3
+  virtual_ip: &lt;FREE-IP-IN-YOUR-NETWORK&gt;/24
+  frontend_port: 443
+  monitor_port: 1967
+  ssl_cert: |
+    -----BEGIN CERTIFICATE-----
+    ... certificate + private key ...
+
+ceph orch apply -i ingress.yaml</code></pre>
+<p>Then create DNS <code>s3.teamsync.company.lan</code> → virtual IP. Apps use <code>https://s3.teamsync.company.lan</code>.<br><b>In AWS</b>: virtual IPs don't work; use an AWS Network Load Balancer in front of ceph2/ceph3 instead.</p></details>
+<details><summary>3. Versioning and lifecycle on a bucket</summary>
+<pre><code>EP="--endpoint-url &lt;S3-ENDPOINT&gt; --profile ceph-lab"
+aws $EP s3api put-bucket-versioning --bucket dev-teamsync-documents --versioning-configuration Status=Enabled
+aws $EP s3api put-bucket-lifecycle-configuration --bucket dev-teamsync-documents --lifecycle-configuration '{
+ "Rules":[{"ID":"abort-mpu","Status":"Enabled","Filter":{"Prefix":""},"AbortIncompleteMultipartUpload":{"DaysAfterInitiation":3}},
+          {"ID":"old-versions","Status":"Enabled","Filter":{"Prefix":""},"NoncurrentVersionExpiration":{"NoncurrentDays":30}}]}'</code></pre></details>
+<details><summary>4. Personal dashboard users with roles</summary>
+<p>Dashboard → Administration → User management → Create. Roles: <code>read-only</code>, <code>rgw-manager</code>, or a custom S3-only role:</p>
+<pre><code>ceph dashboard ac-role-create s3-viewer
+ceph dashboard ac-role-add-scope-perms s3-viewer rgw read
+ceph dashboard ac-user-create --enabled &lt;name&gt; -i /tmp/pw.txt s3-viewer</code></pre></details>
+<details><summary>5. Send alerts somewhere</summary>
+<p>Configure Alertmanager receivers (email / webhook to Teams/Slack), or point the company's Prometheus at the Ceph MGR exporter (port 9283). Test by stopping one server and confirming an alert arrives.</p></details>
+<details><summary>6. Failure test (do this before go-live)</summary>
+<ol><li>Run a continuous upload loop with the AWS CLI.</li><li>Stop ceph3 in AWS.</li><li><code>ceph -s</code> → expect HEALTH_WARN, 1 host down, quorum 2/3; uploads keep working through ceph2.</li><li>Start ceph3 → back to HEALTH_OK in a few minutes.</li></ol></details>
+<details><summary>7. Encryption at rest</summary>
+<p>New OSDs can be encrypted with an OSD service spec containing <code>encrypted: true</code>. In AWS also enable EBS encryption on volumes. (Existing OSDs must be re-created to encrypt.)</p></details>
+<details><summary>8. Backup / disaster recovery</summary>
+<p>Choose one: RGW <b>multisite</b> to a second Ceph cluster (best), or scheduled copies with <code>rclone sync</code> to another S3 system. Combine with versioning / Object Lock.</p></details>
+<details><summary>9. Make deployment repeatable</summary>
+<p>Save service specs as files in Git and apply them with <code>ceph orch apply -i</code>: <code>ceph orch ls --export &gt; cluster-services.yaml</code>. Optionally create the AWS part with Terraform.</p></details>
+</section>
+
+<!-- ================= PLAN ================= -->
+<section id="plan">
+<h2><span class="n">11</span>Recommended roadmap to production</h2>
+<table>
+<tr><th>Phase</th><th>Goal</th><th>Main tasks</th></tr>
+<tr><td><b>Phase 1</b> — finish the lab (now)</td><td>Prove everything works</td><td>Failure test · Java service test · quotas · versioning/lifecycle · dashboard users · alert test</td></tr>
+<tr><td><b>Phase 2</b> — design</td><td>Agree the real setup</td><td>Capacity plan (data size × copies + growth) · number of servers (≥4) · disk types (SSD for index) · network (inside company / VPN) · DNS name · certificates · backup method · support decision</td></tr>
+<tr><td><b>Phase 3</b> — build</td><td>Production cluster</td><td>Deploy with the same steps + service-spec files · ingress + TLS + DNS · encryption · pre-created pools · monitoring & alerts</td></tr>
+<tr><td><b>Phase 4</b> — go-live</td><td>Apps use it</td><td>Users & keys in secrets per service · bucket policies · load & failure tests · runbooks · migrate data (e.g., from MinIO with rclone) · switch app endpoints</td></tr>
+</table>
+<div class="callout"><b>Alternative for OpenShift:</b> ask the platform team to install <b>OpenShift Data Foundation (ODF)</b> on worker nodes with dedicated disks. Apps then request buckets with an <code>ObjectBucketClaim</code> and get endpoint + keys automatically as a ConfigMap and Secret.</div>
+</section>
+
+<!-- ================= CLEANUP ================= -->
+<section id="cleanup">
+<h2><span class="n">12</span>Cleaning up the lab (when finished)</h2>
+<ol>
+<li><span class="where aws">AWS CONSOLE</span> EC2 → Instances → select ceph1/2/3 → Instance state → <b>Terminate</b> (permanently deletes servers; data disks are deleted too because "delete on termination" = yes).</li>
+<li>EC2 → Volumes: confirm no leftover volumes.</li>
+<li>EC2 → Security Groups: delete <code>ceph-lab-sg</code>. Key Pairs: delete <code>ceph-lab-key</code> (and the .pem file).</li>
+<li><span class="where">LAPTOP</span> Remove the AWS CLI profile: delete the <code>[ceph-lab]</code> sections from <code>~/.aws/credentials</code> and <code>~/.aws/config</code>.</li>
+</ol>
+<div class="callout warn">Terminating is permanent. Only do this when the lab is no longer needed.</div>
+</section>
+
+<p style="text-align:center;color:var(--muted);font-size:13px">Companion document: <b>ceph-complete-guide.html</b> (full Ceph concepts, S3 deep dive, commands and quiz).</p>
+</div>
+
+<script>
+document.querySelectorAll('pre').forEach(p=>{const b=document.createElement('button');b.className='copy';b.textContent='Copy';b.onclick=()=>{navigator.clipboard.writeText(p.innerText.replace(/Copy$/,'')).then(()=>{b.textContent='Copied!';setTimeout(()=>b.textContent='Copy',1200)})};p.appendChild(b)});
+const rows=[...document.querySelectorAll('#gapTable tbody tr')];
+document.querySelectorAll('.filters button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.filters button').forEach(x=>x.classList.remove('on'));b.classList.add('on');const f=b.dataset.f;rows.forEach(r=>r.style.display=(f==='all'||r.dataset.s===f||(f==='must'&&r.dataset.p==='must'))?'':'none')});
+const cnt=s=>rows.filter(r=>r.dataset.s===s).length, must=rows.filter(r=>r.dataset.p==='must'), mustDone=must.filter(r=>r.dataset.s==='done').length;
+const total=rows.filter(r=>r.dataset.s!=='na').length, score=Math.round((cnt('done')+0.5*cnt('partial'))/total*100);
+document.getElementById('scoreCards').innerHTML=
+ `<div class="card"><b style="color:var(--ok)">${cnt('done')}</b>items done</div>`+
+ `<div class="card"><b style="color:var(--warn)">${cnt('partial')}</b>partially done</div>`+
+ `<div class="card"><b style="color:var(--bad)">${cnt('todo')}</b>not done yet</div>`+
+ `<div class="card"><b>${mustDone}/${must.length}</b>"Must" items done</div>`+
+ `<div class="card"><b>${score}%</b>overall readiness</div>`;
+</script>
+</body>
+</html>
